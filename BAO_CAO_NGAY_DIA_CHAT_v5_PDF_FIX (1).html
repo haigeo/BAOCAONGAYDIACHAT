@@ -1,0 +1,2913 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Báo Cáo Ngày Khảo Sát Địa Chất | Geotechnical Daily Report</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Roboto cho tiếng Việt chuẩn và số thẳng hàng -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto:ital,wght@0,400;0,500;0,700;1,400;1,600&display=swap" rel="stylesheet" />
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- Thư viện xuất PDF trực tiếp, không mở hộp thoại máy in -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <style>
+    :root {
+      --primary-navy: #0f294a;
+      --accent-blue: #1d4ed8;
+      --border-slate: #334155;
+    }
+
+    body {
+      font-family: 'Inter', 'Roboto', sans-serif;
+      background-color: #e2e8f0;
+      color: #0f172a;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Tabular numbers cho tọa độ, cao độ, khối lượng */
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Khung giấy A4 chuẩn hiển thị trên màn hình */
+    .a4-sheet {
+      width: 210mm;
+      min-height: 297mm;
+      background: #ffffff;
+      margin: 0 auto 24px auto;
+      padding: 12mm 12mm 12mm 12mm;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+      position: relative;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* Chế độ xoay ngang A4 Landscape nếu người dùng chọn */
+    .a4-sheet.landscape {
+      width: 297mm;
+      min-height: 210mm;
+      padding: 10mm 12mm;
+    }
+
+    /* Xử lý nền trắng chữ ký khi người dùng tải ảnh chụp chữ ký giấy trắng */
+    .sig-multiply {
+      mix-blend-mode: multiply;
+      filter: contrast(1.25) brightness(1.03);
+    }
+
+    /* Bảng kỹ thuật địa chất */
+    .geo-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+
+    .geo-table th,
+    .geo-table td {
+      border: 1px solid #1e293b;
+      padding: 4px 5px;
+      line-height: 1.25;
+    }
+
+    .geo-table th {
+      background-color: #0f294a;
+      color: #ffffff;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .geo-table tbody tr:nth-child(even) {
+      background-color: #f8fafc;
+    }
+
+    /* Tùy chỉnh thanh cuộn */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+
+    /* CẤU HÌNH IN ẤN / XUẤT PDF CHUẨN A4 */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 0;
+      }
+
+      html, body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      #preview-wrapper {
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+        width: 100% !important;
+        display: block !important;
+      }
+
+      body.batch-printing #preview-wrapper {
+        display: none !important;
+      }
+
+      body.batch-printing #batch-print-container {
+        display: block !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+      }
+
+      .a4-sheet {
+        width: 210mm !important;
+        min-height: 296mm !important;
+        max-height: 297mm !important;
+        margin: 0 !important;
+        padding: 10mm 11mm !important;
+        box-shadow: none !important;
+        border: none !important;
+        page-break-after: always;
+        break-after: page;
+        overflow: hidden;
+      }
+
+      .a4-sheet:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+
+      .a4-sheet.landscape {
+        width: 297mm !important;
+        min-height: 209mm !important;
+        max-height: 210mm !important;
+      }
+    }
+  </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden">
+
+  <!-- THANH CÔNG CỤ TRÊN CÙNG (Ẩn khi in) -->
+  <header class="no-print bg-slate-900 text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-md z-30 shrink-0">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold shadow-inner">
+        <i class="fa-solid fa-layer-group text-lg"></i>
+      </div>
+      <div>
+        <h1 class="text-sm sm:text-base font-bold tracking-tight leading-tight">
+          GEO-REPORT PRO <span class="text-blue-400 font-normal">| Báo Cáo Ngày Khảo Sát Địa Chất</span>
+        </h1>
+        <p class="text-[11px] text-slate-400 hidden sm:block">
+          Hỗ trợ Hố khoan (BH), Xuyên tĩnh (CPT), Nén tĩnh đất nền (PLT), Giếng quan trắc (OW) • Chuẩn xuất PDF A4
+        </p>
+      </div>
+    </div>
+
+    <!-- Nút điều khiển nhanh -->
+    <div class="flex flex-wrap items-center gap-2">
+      <!-- Chọn chế độ ngôn ngữ -->
+      <div class="flex items-center bg-slate-800 rounded-lg p-0.5 border border-slate-700 text-xs" title="Chế độ ngôn ngữ báo cáo & nhập liệu">
+        <button onclick="setLanguageMode('vi')" id="lang-btn-vi" class="px-2 py-1 rounded-md font-medium transition">VI</button>
+        <button onclick="setLanguageMode('en')" id="lang-btn-en" class="px-2 py-1 rounded-md font-medium transition">EN</button>
+        <button onclick="setLanguageMode('bi')" id="lang-btn-bi" class="px-2 py-1 rounded-md font-medium transition">Song ngữ</button>
+      </div>
+
+      <!-- Chuyển đổi mobile tab -->
+      <div class="flex lg:hidden bg-slate-800 rounded-lg p-0.5 border border-slate-700">
+        <button id="btn-mobile-edit" onclick="switchMobileView('edit')" class="px-2.5 py-1 text-xs font-medium rounded-md bg-blue-600 text-white">
+          <i class="fa-solid fa-pen-to-square mr-1"></i>Nhập liệu
+        </button>
+        <button id="btn-mobile-preview" onclick="switchMobileView('preview')" class="px-2.5 py-1 text-xs font-medium rounded-md text-slate-300">
+          <i class="fa-solid fa-file-pdf mr-1"></i>Xem PDF
+        </button>
+      </div>
+
+      <!-- Hoàn tác -->
+      <button onclick="undoLastAction()" id="btn-undo" disabled title="Hoàn tác thao tác vừa xóa (Ctrl+Z)"
+        class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed border border-slate-700 text-xs font-medium flex items-center gap-1.5 transition">
+        <i class="fa-solid fa-rotate-left text-sky-400"></i>
+        <span class="hidden md:inline">Hoàn tác</span>
+      </button>
+
+      <!-- Xuất / Nhập JSON -->
+      <button onclick="exportJSON()" title="Tải file dữ liệu dự phòng (.json)"
+        class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium flex items-center gap-1.5 transition">
+        <i class="fa-solid fa-download text-emerald-400"></i>
+        <span class="hidden md:inline">Lưu JSON</span>
+      </button>
+
+      <label title="Mở file dữ liệu (.json)"
+        class="cursor-pointer px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium flex items-center gap-1.5 transition">
+        <i class="fa-solid fa-folder-open text-amber-400"></i>
+        <span class="hidden md:inline">Mở JSON</span>
+        <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+      </label>
+
+      <button onclick="resetToSample()" title="Khôi phục dữ liệu mẫu ban đầu"
+        class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-900/60 border border-slate-700 text-xs font-medium text-slate-300 hover:text-white transition">
+        <i class="fa-solid fa-arrows-rotate"></i>
+      </button>
+
+      <!-- Nút In / Xuất PDF -->
+      <button onclick="printReport()"
+        class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-blue-600/30 flex items-center gap-2 transition">
+        <i class="fa-solid fa-print"></i>
+        <span>In / Xuất PDF</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- THÔNG BÁO TOAST -->
+  <div id="toast-box" class="no-print fixed bottom-4 right-4 z-50 hidden items-center gap-2.5 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-xl border border-slate-700 text-xs font-medium transition-all">
+    <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+    <span id="toast-msg">Đã lưu tự động</span>
+  </div>
+
+  <!-- THANH QUẢN LÝ ĐA DỰ ÁN (HỖ TRỢ NHIỀU DỰ ÁN & NHIỀU NGƯỜI DÙNG CÙNG LÚC) -->
+  <div id="multi-project-bar" class="no-print bg-slate-800/95 text-slate-100 px-4 py-2 border-b border-slate-700 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0 z-20">
+    <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
+      <span class="font-bold text-amber-300 flex items-center gap-1.5 shrink-0">
+        <i class="fa-solid fa-folder-tree"></i> Dự án đang làm việc:
+      </span>
+      <select id="project-switcher" onchange="switchProject(this.value)"
+        class="bg-slate-900 text-white border border-slate-600 rounded-lg px-2.5 py-1.5 font-semibold text-xs outline-none focus:ring-2 focus:ring-blue-500 min-w-[210px] max-w-[340px]">
+      </select>
+      <button type="button" onclick="openCreateProjectModal()"
+        class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold flex items-center gap-1 shadow-xs transition shrink-0">
+        <i class="fa-solid fa-plus"></i> Tạo dự án mới
+      </button>
+      <button type="button" onclick="duplicateCurrentProject()" title="Nhân bản dự án hiện tại thành dự án mới"
+        class="px-2 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 font-medium flex items-center gap-1 transition shrink-0">
+        <i class="fa-regular fa-copy"></i> Nhân bản
+      </button>
+      <button type="button" onclick="deleteCurrentProject()" title="Xóa dự án hiện tại"
+        class="px-2 py-1.5 rounded-lg bg-slate-700 hover:bg-rose-700 text-slate-200 hover:text-white font-medium flex items-center gap-1 transition shrink-0">
+        <i class="fa-solid fa-trash"></i> Xóa DA
+      </button>
+    </div>
+
+
+  </div>
+
+  <!-- MODAL TẠO DỰ ÁN MỚI -->
+  <div id="create-project-modal" class="no-print fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200 text-xs">
+      <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
+        <h3 class="text-sm font-bold flex items-center gap-2">
+          <i class="fa-solid fa-folder-plus text-emerald-400"></i>
+          <span>Tạo Dự Án Khảo Sát Mới</span>
+        </h3>
+        <button onclick="closeCreateProjectModal()" class="text-slate-400 hover:text-white">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div class="p-4 space-y-3">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Tên dự án (Tiếng Việt) *</label>
+          <input type="text" id="new-proj-vi" placeholder="VD: DỰ ÁN KHU CÔNG NGHIỆP BÌNH THUẬN - GIAI ĐOẠN 2"
+            class="w-full px-3 py-2 border border-slate-300 rounded-lg font-semibold focus:ring-2 focus:ring-blue-500 outline-none" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Tên dự án (Tiếng Anh / Project Name)</label>
+          <input type="text" id="new-proj-en" placeholder="VD: BINH THUAN INDUSTRIAL PARK - PHASE 2"
+            class="w-full px-3 py-2 border border-slate-300 rounded-lg italic focus:ring-2 focus:ring-blue-500 outline-none" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Địa điểm khảo sát / Location</label>
+          <input type="text" id="new-proj-loc" placeholder="VD: Xã Hàm Kiệm, Huyện Hàm Thuận Nam, Tỉnh Lâm Đồng"
+            class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Loại báo cáo</label>
+            <select id="new-proj-type" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg font-semibold bg-white outline-none">
+              <option value="borehole">Khoan địa chất (HK)</option>
+              <option value="cpt">Xuyên tĩnh (CPT)</option>
+              <option value="plt">Nén tĩnh đất nền (PLT)</option>
+              <option value="well">Giếng quan trắc (GQT)</option>
+              <option value="mixed">Tổng hợp nhiều hạng mục</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Số BB ngày</label>
+            <input type="text" id="new-proj-no" value="BCN-01"
+              class="w-full px-2.5 py-2 border border-slate-300 rounded-lg outline-none" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Kỹ sư phụ trách</label>
+            <input type="text" id="new-proj-eng" placeholder="Tên kỹ sư"
+              class="w-full px-2.5 py-2 border border-slate-300 rounded-lg font-semibold outline-none" />
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+          <button onclick="closeCreateProjectModal()" class="px-3.5 py-2 border border-slate-300 text-slate-700 rounded-lg font-medium hover:bg-slate-50">
+            Hủy
+          </button>
+          <button onclick="createNewProjectFromModal()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold flex items-center gap-1.5">
+            <i class="fa-solid fa-check"></i> Tạo & Chuyển sang dự án
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KHU VỰC LÀM VIỆC CHÍNH: BÊN TRÁI NHẬP LIỆU (TỰ ĐỘNG MỞ RỘNG KHI VÀO TAB BẢNG ĐIỂM) - BÊN PHẢI XEM TRƯỚC A4 -->
+  <main class="flex-1 flex overflow-hidden">
+
+    <!-- CỘT TRÁI: TRÌNH CHỈNH SỬA DỮ LIỆU & HÌNH ẢNH (Ẩn khi in) -->
+    <aside id="editor-panel" class="no-print w-full lg:w-[460px] xl:w-[500px] bg-white border-r border-slate-300 flex flex-col h-full shrink-0 transition-all duration-200">
+      <!-- Tabs điều hướng các mục chỉnh sửa -->
+      <div class="grid grid-cols-4 border-b border-slate-200 bg-slate-50 text-xs font-semibold shrink-0">
+        <button onclick="switchEditorTab('general')" id="tab-btn-general"
+          class="editor-tab-btn py-2.5 px-2 text-center border-b-2 border-blue-600 text-blue-700 bg-white">
+          <i class="fa-solid fa-building block text-sm mb-0.5"></i>Dự án & Loại BC
+        </button>
+        <button onclick="switchEditorTab('boreholes')" id="tab-btn-boreholes"
+          class="editor-tab-btn py-2.5 px-2 text-center border-b-2 border-transparent text-slate-600 hover:text-slate-900">
+          <i class="fa-solid fa-table-list block text-sm mb-0.5"></i>Điểm KS (10)
+        </button>
+        <button onclick="switchEditorTab('maps')" id="tab-btn-maps"
+          class="editor-tab-btn py-2.5 px-2 text-center border-b-2 border-transparent text-slate-600 hover:text-slate-900">
+          <i class="fa-solid fa-map-location-dot block text-sm mb-0.5"></i>Mặt bằng
+        </button>
+        <button onclick="switchEditorTab('signatures')" id="tab-btn-signatures"
+          class="editor-tab-btn py-2.5 px-2 text-center border-b-2 border-transparent text-slate-600 hover:text-slate-900">
+          <i class="fa-solid fa-signature block text-sm mb-0.5"></i>Chữ ký
+        </button>
+      </div>
+
+      <!-- Nội dung từng tab -->
+      <div class="flex-1 overflow-y-auto p-4 space-y-5">
+
+        <!-- TAB 1: THÔNG TIN CHUNG, DỰ ÁN, LOẠI BÁO CÁO & LOGO (GỘP CHUNG 1 MỤC) -->
+        <div id="tab-general" class="editor-tab-content space-y-4">
+          <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-3">
+            <div class="flex items-center justify-between mb-2.5">
+              <h2 class="text-xs font-bold uppercase tracking-wider text-blue-900 flex items-center gap-1.5">
+                <i class="fa-solid fa-circle-info"></i> Thông tin dự án & Loại báo cáo
+              </h2>
+              <span class="text-[10px] font-semibold text-blue-700 bg-white px-2 py-0.5 rounded border border-blue-200">Nhập chung tất cả</span>
+            </div>
+
+            <div class="space-y-2.5 text-xs">
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Loại báo cáo / Hạng mục khảo sát (Survey Type)</label>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5" id="survey-type-selector">
+                  <button type="button" onclick="setSurveyType('borehole')" data-stype="borehole"
+                    class="stype-btn px-2 py-1.5 rounded-lg border text-left transition flex flex-col gap-0.5">
+                    <span class="font-bold text-[11px]"><i class="fa-solid fa-bore-hole mr-1"></i>Khoan địa chất</span>
+                    <span class="text-[9.5px] opacity-80">Hố khoan (BH) • m</span>
+                  </button>
+                  <button type="button" onclick="setSurveyType('cpt')" data-stype="cpt"
+                    class="stype-btn px-2 py-1.5 rounded-lg border text-left transition flex flex-col gap-0.5">
+                    <span class="font-bold text-[11px]"><i class="fa-solid fa-arrow-down-long mr-1"></i>Xuyên tĩnh (CPT)</span>
+                    <span class="text-[9.5px] opacity-80">CPTu / CPT • m</span>
+                  </button>
+                  <button type="button" onclick="setSurveyType('plt')" data-stype="plt"
+                    class="stype-btn px-2 py-1.5 rounded-lg border text-left transition flex flex-col gap-0.5">
+                    <span class="font-bold text-[11px]"><i class="fa-solid fa-weight-hanging mr-1"></i>Nén tĩnh đất nền</span>
+                    <span class="text-[9.5px] opacity-80">PLT • Điểm / Cấp tải</span>
+                  </button>
+                  <button type="button" onclick="setSurveyType('well')" data-stype="well"
+                    class="stype-btn px-2 py-1.5 rounded-lg border text-left transition flex flex-col gap-0.5">
+                    <span class="font-bold text-[11px]"><i class="fa-solid fa-water mr-1"></i>Giếng quan trắc</span>
+                    <span class="text-[9.5px] opacity-80">OW / GQT • m</span>
+                  </button>
+                  <button type="button" onclick="setSurveyType('mixed')" data-stype="mixed"
+                    class="stype-btn px-2 py-1.5 rounded-lg border text-left transition flex flex-col gap-0.5 col-span-2 sm:col-span-2">
+                    <span class="font-bold text-[11px]"><i class="fa-solid fa-layer-group mr-1"></i>Tổng hợp nhiều hạng mục</span>
+                    <span class="text-[9.5px] opacity-80">Kết hợp HK + Xuyên tĩnh + Nén tĩnh + Giếng</span>
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Tiêu đề báo cáo / Report Title</label>
+                <div class="grid grid-cols-1 gap-1.5">
+                  <input type="text" id="inp-title-vi" oninput="updateField('titleVi', this.value)" placeholder="Tiêu đề Tiếng Việt"
+                    class="lang-vi-field w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none font-medium" />
+                  <input type="text" id="inp-title-en" oninput="updateField('titleEn', this.value)" placeholder="English Title"
+                    class="lang-en-field w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none italic text-slate-600" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Tên Dự án / Project Name</label>
+                <textarea id="inp-project-vi" rows="2" oninput="updateField('projectVi', this.value)" placeholder="Tên dự án (Tiếng Việt)"
+                  class="lang-vi-field w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none mb-1"></textarea>
+                <textarea id="inp-project-en" rows="2" oninput="updateField('projectEn', this.value)" placeholder="Project Name (English)"
+                  class="lang-en-field w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none italic text-slate-600"></textarea>
+              </div>
+
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Địa điểm / Location</label>
+                <input type="text" id="inp-location-vi" oninput="updateField('locationVi', this.value)" placeholder="Địa điểm (Tiếng Việt)"
+                  class="lang-vi-field w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none mb-1" />
+                <input type="text" id="inp-location-en" oninput="updateField('locationEn', this.value)" placeholder="Location (English)"
+                  class="lang-en-field w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none italic text-slate-600" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Ngày báo cáo / Date</label>
+                  <input type="text" id="inp-report-date" oninput="updateField('reportDate', this.value)"
+                    placeholder="DD/MM/YYYY"
+                    class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none tabular-nums" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Số BB / Report No.</label>
+                  <input type="text" id="inp-report-no" oninput="updateField('reportNo', this.value)"
+                    placeholder="BCN-01"
+                    class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Kỹ sư / Người thực hiện</label>
+                  <input type="text" id="inp-engineer" oninput="updateEngineerName(this.value)"
+                    placeholder="Nhập 1 lần cho cả 2 vị trí"
+                    class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none font-semibold" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Thời tiết & Thiết bị / Weather & Equip.</label>
+                  <input type="text" id="inp-weather" oninput="updateField('weather', this.value)"
+                    class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- QUẢN LÝ LOGO & TÊN CÔNG TY -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-3 text-xs">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+              <i class="fa-solid fa-stamp text-blue-600"></i> Logo & Tên Công Ty Thực Hiện (Company & Logo)
+            </h2>
+
+            <div class="p-2.5 bg-white rounded-lg border border-slate-200 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-slate-700">Logo Công ty (Phía trên tên CTY)</span>
+                <div class="flex items-center gap-1.5">
+                  <label class="cursor-pointer px-2 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded text-[11px] font-medium">
+                    <i class="fa-solid fa-upload mr-1"></i>Đổi ảnh
+                    <input type="file" accept="image/*" onchange="handleImageUpload(event, 'leftLogoImg')" class="hidden" />
+                  </label>
+                  <button onclick="resetLogo('left')" class="px-2 py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded text-[11px]">Mặc định</button>
+                </div>
+              </div>
+              <div class="space-y-1.5">
+                <div class="lang-vi-field">
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Tên công ty (Tiếng Việt)</label>
+                  <input type="text" id="inp-left-org-vi" oninput="updateField('leftOrgVi', this.value)" placeholder="Tên công ty (VI)"
+                    class="w-full px-2 py-1 border border-slate-300 rounded text-[11px] font-semibold" />
+                </div>
+                <div class="lang-en-field">
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Company Name (English)</label>
+                  <input type="text" id="inp-left-org-en" oninput="updateField('leftOrgEn', this.value)" placeholder="Company Name (EN)"
+                    class="w-full px-2 py-1 border border-slate-300 rounded text-[11px] italic" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- CÔNG VIỆC TIẾP THEO & GHI CHÚ -->
+          <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3 space-y-2 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-xs font-bold uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
+                <i class="fa-solid fa-clipboard-check"></i> Công việc tiếp theo / Next Plan
+              </h2>
+              <select onchange="insertPhrasePreset(this.value); this.value='';" class="text-[11px] bg-white border border-amber-300 rounded px-1.5 py-0.5 text-slate-700 max-w-[200px]">
+                <option value="">+ Chèn mẫu câu nhanh...</option>
+                <optgroup label="Khoan địa chất (BH)">
+                  <option value="drill_move">Khoan tiếp & chuyển máy sang hố kế tiếp</option>
+                  <option value="spt_sample">Thí nghiệm SPT & lấy mẫu nguyên dạng</option>
+                </optgroup>
+                <optgroup label="Xuyên tĩnh (CPT / CPTu)">
+                  <option value="cpt_next">Thí nghiệm xuyên tĩnh điểm kế tiếp & đo tiêu tán áp lực nước lỗ rỗng</option>
+                </optgroup>
+                <optgroup label="Nén tĩnh đất nền (PLT)">
+                  <option value="plt_load">Chất tải & theo dõi độ lún ổn định các cấp tải nén tĩnh đất nền</option>
+                </optgroup>
+                <optgroup label="Giếng quan trắc (OW)">
+                  <option value="well_install">Hạ ống lọc, súc rửa giếng & đo mực nước ngầm định kỳ</option>
+                </optgroup>
+                <optgroup label="Chung">
+                  <option value="complete_all">Hoàn thành công tác hiện trường & thu dọn mặt bằng</option>
+                </optgroup>
+              </select>
+            </div>
+            <div class="lang-vi-field">
+              <label class="block font-semibold text-slate-700 mb-0.5">Tiếng Việt (Vietnamese):</label>
+              <textarea id="inp-next-vi" rows="2" oninput="updateField('nextWorkVi', this.value)"
+                class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
+            </div>
+            <div class="lang-en-field">
+              <label class="block font-semibold text-slate-700 mb-0.5">Tiếng Anh (English):</label>
+              <textarea id="inp-next-en" rows="2" oninput="updateField('nextWorkEn', this.value)"
+                class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none italic text-slate-700"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: DANH SÁCH ĐIỂM KHẢO SÁT & TỌA ĐỘ (ĐÃ KÉO RỘNG ĐỂ KHÔNG PHẢI KÉO THANH TRƯỢT) -->
+        <div id="tab-boreholes" class="editor-tab-content hidden space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-100 p-2.5 rounded-xl border border-slate-200">
+            <div class="flex flex-wrap items-center gap-2">
+              <div>
+                <h2 id="editor-table-heading" class="text-xs font-bold text-slate-800 uppercase">Bảng nhập tọa độ & tiến độ hố khoan</h2>
+                <p id="editor-table-sub" class="text-[11px] text-slate-500">Đã mở rộng toàn bộ cột nhập tọa độ X, Y, Z & khối lượng • Không cần kéo ngang</p>
+              </div>
+              <!-- Chuyển nhanh loại báo cáo ngay trong tab bảng -->
+              <select id="quick-survey-type-select" onchange="setSurveyType(this.value)"
+                class="px-2.5 py-1.5 bg-white border border-indigo-300 text-indigo-900 rounded-lg text-xs font-bold shadow-xs outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="borehole">Loại: Khoan địa chất (HK)</option>
+                <option value="cpt">Loại: Xuyên tĩnh (CPT)</option>
+                <option value="plt">Loại: Nén tải tĩnh đất nền (PLT)</option>
+                <option value="well">Loại: Giếng quan trắc (OW)</option>
+                <option value="mixed">Loại: Tổng hợp nhiều hạng mục</option>
+              </select>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button onclick="loadSampleForCurrentType()" title="Nạp bộ dữ liệu mẫu chuẩn cho loại thí nghiệm đang chọn"
+                class="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1 shadow-sm">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> Mẫu chuẩn
+              </button>
+              <button onclick="toggleExcelPasteBox()"
+                class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1 shadow-sm">
+                <i class="fa-solid fa-file-excel"></i> Dán Excel
+              </button>
+              <button onclick="addBorehole()" id="btn-add-point"
+                class="px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1 shadow-sm">
+                <i class="fa-solid fa-plus"></i> Thêm điểm
+              </button>
+            </div>
+          </div>
+
+          <!-- Khung dán nhanh dữ liệu tọa độ & khối lượng từ Excel -->
+          <div id="excel-paste-box" class="hidden bg-emerald-50/80 border border-emerald-300 rounded-xl p-2.5 space-y-2 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-emerald-900"><i class="fa-solid fa-paste mr-1"></i>Dán dữ liệu từ Excel (phân tách bằng Tab hoặc dấu phẩy/chấm phẩy)</span>
+              <button onclick="toggleExcelPasteBox()" class="text-slate-500 hover:text-slate-800"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p class="text-[10.5px] text-emerald-800 leading-snug" id="excel-paste-hint">
+              Thứ tự cột: <code class="bg-white px-1 rounded border">Ký hiệu điểm | Tọa độ X | Tọa độ Y | Cao độ Z | KL Hợp đồng | Ngày BĐ | Ngày KT | KL Hoàn thành</code>
+            </p>
+            <textarea id="excel-paste-input" rows="4" placeholder="HK1&#9;1209772.92&#9;463967.98&#9;40.05&#9;30.0&#9;30/11/2026&#9;01/12/2026&#9;30.0"
+              class="w-full px-2 py-1.5 bg-white border border-emerald-300 rounded-lg font-mono text-[11px] outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+            <div class="flex items-center justify-end gap-2">
+              <button onclick="applyExcelPaste(false)" class="px-2.5 py-1 bg-white border border-emerald-400 text-emerald-800 rounded-lg font-medium hover:bg-emerald-100">
+                Nối thêm vào cuối
+              </button>
+              <button onclick="applyExcelPaste(true)" class="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-semibold">
+                Ghi đè bảng hiện tại
+              </button>
+            </div>
+          </div>
+
+          <!-- Bảng nhập rộng rãi đầy đủ cột không cần thanh cuộn ngang -->
+          <div id="borehole-editor-list" class="border border-slate-300 rounded-xl bg-white shadow-xs overflow-hidden">
+            <!-- Render bằng JS -->
+          </div>
+        </div>
+
+        <!-- TAB 3: MẶT BẰNG TỔNG THỂ BỐ TRÍ ĐIỂM KHẢO SÁT -->
+        <div id="tab-maps" class="editor-tab-content hidden space-y-4 text-xs">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h2 class="font-bold uppercase text-slate-800 flex items-center gap-1.5">
+                <i class="fa-solid fa-map text-blue-600"></i> Mặt bằng tổng thể bố trí điểm (Trang 2)
+              </h2>
+              <div class="flex gap-1.5">
+                <label class="cursor-pointer px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium">
+                  <i class="fa-solid fa-image mr-1"></i>Tải ảnh mặt bằng
+                  <input type="file" accept="image/*" onchange="handleImageUpload(event, 'mapImage')" class="hidden" />
+                </label>
+                <button onclick="resetMapImage()" class="px-2 py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg">
+                  Sơ đồ mẫu
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Chiều cao khung mặt bằng (mm): <span id="map-height-val" class="text-blue-600 font-bold">180</span>mm</label>
+              <input type="range" min="110" max="210" value="180" oninput="updateMapHeight(this.value)" class="w-full accent-blue-600" />
+            </div>
+
+            <div class="grid grid-cols-1 gap-1.5">
+              <input type="text" id="inp-map-caption-vi" oninput="updateField('mapCaptionVi', this.value)"
+                placeholder="Chú thích mặt bằng (VI)" class="lang-vi-field px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+              <input type="text" id="inp-map-caption-en" oninput="updateField('mapCaptionEn', this.value)"
+                placeholder="Map Caption (EN)" class="lang-en-field px-2.5 py-1.5 border border-slate-300 rounded-lg italic" />
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: CHỮ KÝ XÁC NHẬN -->
+        <div id="tab-signatures" class="editor-tab-content hidden space-y-4 text-xs">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="font-bold uppercase text-blue-900">Người thực hiện / Prepared By</span>
+              <span class="text-[11px] text-slate-500">Góc dưới bên phải Trang 2</span>
+            </div>
+            <div class="grid grid-cols-1 gap-2">
+              <div class="lang-vi-field">
+                <label class="block font-semibold text-slate-600 mb-0.5">Địa điểm & Ngày ký (Tiếng Việt)</label>
+                <input type="text" id="inp-sig1-date-vi" oninput="updateField('sig1DateVi', this.value)"
+                  placeholder="Mũi Né, ngày 30 tháng 11 năm 2026"
+                  class="w-full px-2 py-1 border border-slate-300 rounded" />
+              </div>
+              <div class="lang-en-field">
+                <label class="block font-semibold text-slate-600 mb-0.5">Location & Date (English)</label>
+                <input type="text" id="inp-sig1-date-en" oninput="updateField('sig1DateEn', this.value)"
+                  placeholder="Mui Ne, November 30, 2026"
+                  class="w-full px-2 py-1 border border-slate-300 rounded italic" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div class="lang-vi-field">
+                <label class="block font-semibold text-slate-600 mb-0.5">Chức danh (VI)</label>
+                <input type="text" id="inp-sig1-role-vi" oninput="updateField('sig1RoleVi', this.value)"
+                  class="w-full px-2 py-1 border border-slate-300 rounded" />
+              </div>
+              <div class="lang-en-field">
+                <label class="block font-semibold text-slate-600 mb-0.5">Title (EN)</label>
+                <input type="text" id="inp-sig1-role-en" oninput="updateField('sig1RoleEn', this.value)"
+                  class="w-full px-2 py-1 border border-slate-300 rounded italic" />
+              </div>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-0.5">Họ và tên / Full Name (Đồng bộ với Kỹ sư hiện trường)</label>
+              <input type="text" id="inp-sig1-name" oninput="updateEngineerName(this.value)"
+                class="w-full px-2 py-1.5 border border-slate-300 rounded font-bold uppercase" />
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5 pt-1">
+              <label class="cursor-pointer px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium">
+                <i class="fa-solid fa-upload mr-1"></i>Tải ảnh chữ ký
+                <input type="file" accept="image/*" onchange="handleImageUpload(event, 'sig1Img')" class="hidden" />
+              </label>
+              <button onclick="openSignPad(1)" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-medium">
+                <i class="fa-solid fa-pen-nib mr-1"></i>Ký trực tiếp
+              </button>
+              <button onclick="clearSignature(1)" class="px-2.5 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg">
+                Xóa
+              </button>
+            </div>
+            <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-600 cursor-pointer">
+              <input type="checkbox" id="chk-sig1-blend" checked onchange="updateField('sig1Blend', this.checked)" />
+              <span>Tự động lọc nền trắng ảnh chữ ký (Multiply blend)</span>
+            </label>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+
+    <!-- CỘT PHẢI: XEM TRƯỚC BẢN IN A4 CHUYÊN NGHIỆP -->
+    <section id="preview-wrapper" class="flex-1 overflow-y-auto bg-slate-300/90 p-3 sm:p-6 lg:p-8 flex flex-col items-center">
+
+      <!-- ==================== TRANG 1 A4: BẢNG KHỐI LƯỢNG & TIẾN ĐỘ ==================== -->
+      <div id="page-1" class="a4-sheet">
+        <div>
+          <!-- HEADER 3 CỘT: LOGO & TÊN CÔNG TY BÊN TRÁI | TIÊU ĐỀ BÁO CÁO Ở GIỮA | SỐ BB & NGÀY BÊN PHẢI -->
+          <div class="border-2 border-slate-900 mb-3">
+            <div class="grid grid-cols-12 items-stretch border-b-2 border-slate-900">
+              <!-- Cột 1: Logo & Tên Công ty nằm ngay phía dưới Logo -->
+              <div class="col-span-3 border-r border-slate-900 p-2 flex flex-col items-center justify-center text-center bg-white">
+                <div id="render-left-logo" class="w-full flex items-center justify-center mb-1"></div>
+                <div id="render-left-org-vi" class="text-[8px] font-extrabold text-slate-900 uppercase leading-tight tracking-tight">
+                  CÔNG TY TNHH TƯ VẤN KHẢO SÁT XÂY DỰNG TỔNG HỢP H.A.I
+                </div>
+                <div id="render-left-org-en" class="text-[7.5px] font-semibold italic text-slate-600 uppercase leading-tight mt-0.5">
+                  HAI SURVEY & CONSTRUCTION CO., LTD
+                </div>
+              </div>
+
+              <!-- Cột 2: Tiêu đề Báo cáo -->
+              <div class="col-span-6 px-2 py-2.5 flex flex-col items-center justify-center text-center bg-white overflow-hidden">
+                <div id="render-title-vi" class="text-[13.5px] font-extrabold text-[#0f294a] tracking-tight uppercase leading-snug">
+                  BÁO CÁO NGÀY KHẢO SÁT ĐỊA CHẤT
+                </div>
+                <div id="render-title-en" class="text-[10px] font-semibold italic text-blue-800 tracking-wide uppercase mt-1 leading-snug">
+                  GEOTECHNICAL INVESTIGATION DAILY REPORT
+                </div>
+              </div>
+
+              <!-- Cột 3: Ô Số Biên Bản (BB) & Ngày Báo Cáo -->
+              <div class="col-span-3 border-l border-slate-900 bg-slate-50 flex flex-col justify-center divide-y divide-slate-300 text-[10.5px]">
+                <div class="p-2 flex flex-col justify-center items-center text-center flex-1">
+                  <span id="lbl-report-no" class="text-[9px] font-bold uppercase text-slate-500 tracking-wider">Số BB / <span class="italic font-normal">Report No.</span></span>
+                  <span id="render-report-no" class="text-[12.5px] font-extrabold text-[#0f294a] mt-0.5">BCN-01</span>
+                </div>
+                <div class="p-2 flex flex-col justify-center items-center text-center flex-1">
+                  <span id="lbl-report-date" class="text-[9px] font-bold uppercase text-slate-500 tracking-wider">Ngày / <span class="italic font-normal">Date</span></span>
+                  <span id="render-report-date" class="text-[12px] font-bold text-blue-900 tabular-nums mt-0.5">30/11/2026</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- THÔNG TIN CHI TIẾT DỰ ÁN -->
+            <div class="divide-y divide-slate-400 text-[11px]">
+              <div class="grid grid-cols-12 items-stretch">
+                <div id="lbl-project" class="col-span-3 bg-slate-100 px-2.5 py-1.5 font-bold text-slate-800 border-r border-slate-400 flex items-center leading-tight">
+                  DỰ ÁN / <span class="italic font-semibold text-slate-600 ml-1">PROJECT:</span>
+                </div>
+                <div class="col-span-9 px-2.5 py-1.5 flex flex-col justify-center">
+                  <div id="render-project-vi" class="font-bold text-slate-950 uppercase leading-snug"></div>
+                  <div id="render-project-en" class="italic text-slate-600 text-[10.5px] leading-snug"></div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-12 items-stretch">
+                <div id="lbl-location" class="col-span-3 bg-slate-100 px-2.5 py-1.5 font-bold text-slate-800 border-r border-slate-400 flex items-center leading-tight">
+                  ĐỊA ĐIỂM / <span class="italic font-semibold text-slate-600 ml-1">LOCATION:</span>
+                </div>
+                <div class="col-span-9 px-2.5 py-1.5 flex flex-col justify-center">
+                  <div id="render-location-vi" class="font-semibold text-slate-900 leading-snug"></div>
+                  <div id="render-location-en" class="italic text-slate-600 text-[10.5px] leading-snug"></div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-12 items-stretch">
+                <div id="lbl-engineer" class="col-span-3 bg-slate-100 px-2.5 py-2 font-bold text-slate-800 border-r border-slate-400 flex flex-col justify-center leading-tight">
+                  KỸ SƯ HIỆN TRƯỜNG:<br/><span class="italic font-normal text-[10px] text-slate-600">Field Engineer</span>
+                </div>
+                <div class="col-span-3 px-2.5 py-2 flex items-center font-bold text-blue-950 uppercase border-r border-slate-400 text-[11px] leading-snug" id="render-engineer">
+                </div>
+                <div id="lbl-weather" class="col-span-3 bg-slate-100 px-2.5 py-2 font-bold text-slate-800 border-r border-slate-400 flex flex-col justify-center leading-tight">
+                  THỜI TIẾT & THIẾT BỊ:<br/><span class="italic font-normal text-[10px] text-slate-600">Weather & Equipment</span>
+                </div>
+                <div class="col-span-3 px-2.5 py-2 flex items-center text-slate-800 font-medium text-[10.5px] leading-snug" id="render-weather">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TIÊU ĐỀ MỤC I: BẢNG TỔNG HỢP KHỐI LƯỢNG -->
+          <div class="flex items-center justify-between bg-[#0f294a] text-white px-3 py-1.5 rounded-t-md">
+            <div id="lbl-sec1-title" class="text-[11px] font-bold uppercase tracking-wide">
+              I. TỔNG HỢP TIẾN ĐỘ KHẢO SÁT ĐỊA CHẤT <span class="font-normal italic text-blue-200">/ GEOTECHNICAL DRILLING PROGRESS</span>
+            </div>
+            <div class="text-[10px] bg-blue-800/80 px-2 py-0.5 rounded text-blue-100 font-medium tabular-nums shrink-0" id="render-summary-badge">
+              Tổng: 10 điểm
+            </div>
+          </div>
+
+          <!-- BẢNG DỮ LIỆU ĐIỂM KHẢO SÁT -->
+          <table class="geo-table tabular-nums">
+            <thead id="render-borehole-thead">
+              <!-- Render tự động theo ngôn ngữ & loại khảo sát -->
+            </thead>
+            <tbody id="render-borehole-tbody">
+              <!-- Render tự động -->
+            </tbody>
+            <tfoot id="render-borehole-tfoot" class="bg-slate-200 font-bold text-slate-900">
+              <!-- Dòng tổng cộng -->
+            </tfoot>
+          </table>
+
+          <!-- MỤC II: KẾ HOẠCH CÔNG VIỆC TIẾP THEO & GHI CHÚ -->
+          <div class="mt-3 border border-slate-800 rounded-md overflow-hidden">
+            <div id="lbl-sec2-title" class="bg-slate-100 border-b border-slate-800 px-3 py-1 text-[11px] font-bold text-[#0f294a] uppercase">
+              II. CÔNG VIỆC TIẾP THEO & GHI CHÚ HIỆN TRƯỜNG <span class="italic font-normal text-slate-600">/ NEXT DAY PLAN & SITE REMARKS</span>
+            </div>
+            <div class="p-2.5 text-[11px] space-y-1 bg-white min-h-[54px]">
+              <div id="row-next-vi" class="flex items-start gap-2">
+                <span id="prefix-next-vi" class="font-bold text-blue-900 shrink-0">• Tiếng Việt:</span>
+                <p id="render-next-vi" class="text-slate-900 font-medium leading-snug"></p>
+              </div>
+              <div id="row-next-en" class="flex items-start gap-2">
+                <span id="prefix-next-en" class="font-bold text-slate-600 italic shrink-0">• English:</span>
+                <p id="render-next-en" class="text-slate-700 italic leading-snug"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CHÂN TRANG 1 -->
+        <div id="footer-p1" class="pt-2 border-t border-slate-300 flex items-center justify-between text-[9.5px] text-slate-500">
+          <span>Báo cáo ngày khảo sát địa chất / Geotechnical Daily Report</span>
+          <span>Trang 1 / 2 — Page 1 of 2</span>
+        </div>
+      </div>
+
+      <!-- ==================== TRANG 2 A4: MẶT BẰNG TỔNG THỂ & CHỮ KÝ ==================== -->
+      <div id="page-2" class="a4-sheet">
+        <div class="space-y-3">
+          <!-- HEADER NHỎ TRANG 2 -->
+          <div class="flex items-center justify-between border-b-2 border-[#0f294a] pb-1.5">
+            <div>
+              <div id="lbl-sec3-title-vi" class="text-[12px] font-extrabold text-[#0f294a] uppercase">
+                III. SƠ ĐỒ MẶT BẰNG TỔNG THỂ BỐ TRÍ HỐ KHOAN
+              </div>
+              <div id="lbl-sec3-title-en" class="text-[10px] italic text-slate-600">
+                Overall Borehole Location Layout Plan
+              </div>
+            </div>
+            <div class="text-right text-[10px] text-slate-600 tabular-nums">
+              <div><span id="lbl-p2-date">Ngày / Date:</span> <strong id="render-p2-date" class="text-slate-900">30/11/2026</strong></div>
+              <div><span id="lbl-p2-no">Số / No.:</span> <strong id="render-p2-no" class="text-slate-900">BCN-01</strong></div>
+            </div>
+          </div>
+
+          <!-- KHUNG MẶT BẰNG BỐ TRÍ ĐIỂM KHẢO SÁT -->
+          <div class="border border-slate-800 rounded-md overflow-hidden bg-white">
+            <div id="lbl-map-banner" class="bg-[#0f294a] text-white px-3 py-1 text-[11px] font-bold uppercase text-center tracking-wide">
+              MẶT BẰNG TỔNG THỂ HỐ KHOAN / <span class="italic font-normal text-blue-200">OVERALL BOREHOLE LOCATION PLAN</span>
+            </div>
+            <div id="render-map-container" style="height: 180mm;" class="w-full bg-slate-100 flex items-center justify-center overflow-hidden p-1.5">
+              <!-- Hình ảnh mặt bằng hoặc sơ đồ SVG mặc định -->
+            </div>
+            <div class="bg-slate-50 border-t border-slate-300 px-3 py-1 text-center text-[10px]">
+              <span id="render-map-caption-vi" class="font-semibold text-slate-800"></span>
+              <span id="render-map-caption-sep" class="mx-1.5 text-slate-400">|</span>
+              <span id="render-map-caption-en" class="italic text-slate-600"></span>
+            </div>
+          </div>
+
+          <!-- KHỐI CHỮ KÝ XÁC NHẬN -->
+          <div class="pt-3">
+            <div class="flex justify-end pr-4 sm:pr-8">
+              <div class="w-72 flex flex-col items-center text-center">
+                <div class="text-[10.5px] italic text-slate-800 leading-tight" id="render-sig1-date-vi">
+                  Mũi Né, ngày 30 tháng 11 năm 2026
+                </div>
+                <div class="text-[9.5px] italic text-slate-500 leading-tight mb-1.5" id="render-sig1-date-en">
+                  Mui Ne, November 30, 2026
+                </div>
+                <div class="text-[11.5px] font-bold uppercase text-slate-900" id="render-sig1-role-vi">
+                  NGƯỜI THỰC HIỆN
+                </div>
+                <div class="text-[10px] italic text-slate-600 mb-1" id="render-sig1-role-en">
+                  Prepared by
+                </div>
+                <div class="h-24 w-52 flex items-center justify-center my-0.5">
+                  <img id="render-sig1-img" alt="Chữ ký người thực hiện" class="max-h-22 max-w-full object-contain sig-multiply" />
+                </div>
+                <div class="text-[12.5px] font-extrabold uppercase text-[#0f294a] tracking-wide" id="render-sig1-name">
+                  VŨ SỸ LƯƠNG
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CHÂN TRANG 2 -->
+        <div id="footer-p2" class="pt-2 border-t border-slate-300 flex items-center justify-between text-[9.5px] text-slate-500">
+          <span>Báo cáo ngày khảo sát địa chất / Geotechnical Daily Report</span>
+          <span>Trang 2 / 2 — Page 2 of 2</span>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- MODAL VẼ CHỮ KÝ TRỰC TIẾP (HTML5 CANVAS) -->
+  <div id="sign-modal" class="no-print fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+      <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
+        <h3 class="text-sm font-bold flex items-center gap-2">
+          <i class="fa-solid fa-pen-nib text-blue-400"></i>
+          <span id="sign-modal-title">Ký tên trực tiếp</span>
+        </h3>
+        <button onclick="closeSignPad()" class="text-slate-400 hover:text-white">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div class="p-4 space-y-3">
+        <div class="flex items-center justify-between text-xs text-slate-600">
+          <span>Vẽ chữ ký bằng chuột hoặc màn hình cảm ứng:</span>
+          <div class="flex items-center gap-1.5">
+            <button onclick="setPenColor('#1d4ed8')" class="w-5 h-5 rounded-full bg-blue-700 ring-2 ring-offset-1 ring-blue-500" title="Mực xanh"></button>
+            <button onclick="setPenColor('#0f172a')" class="w-5 h-5 rounded-full bg-slate-900" title="Mực đen"></button>
+          </div>
+        </div>
+        <div class="border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 overflow-hidden touch-none">
+          <canvas id="sign-canvas" width="400" height="180" class="w-full h-44 cursor-crosshair block"></canvas>
+        </div>
+        <div class="flex items-center justify-between pt-1">
+          <button onclick="clearSignCanvas()" class="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-lg text-xs font-medium">
+            <i class="fa-solid fa-eraser mr-1"></i>Xóa nét vẽ
+          </button>
+          <div class="flex gap-2">
+            <button onclick="closeSignPad()" class="px-3 py-1.5 border border-slate-300 text-slate-700 rounded-lg text-xs font-medium">
+              Hủy
+            </button>
+            <button onclick="saveSignCanvas()" class="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold">
+              Áp dụng chữ ký
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CẤU HÌNH CÁC LOẠI HẠNG MỤC BÁO CÁO (KHOAN, XUYÊN TĨNH CPT, NÉN TĨNH PLT, GIẾNG QUAN TRẮC)
+    // =========================================================================
+    const SURVEY_PRESETS = {
+      borehole: {
+        key: 'borehole',
+        tabLabel: 'Hố khoan',
+        prefix: 'HK',
+        defaultUnit: 'm',
+        pointColVi: 'Hố khoan',
+        pointColEn: 'Borehole',
+        contractColVi: 'KL Hợp đồng',
+        contractColEn: 'Contract',
+        doneColVi: 'KL Hoàn thành',
+        doneColEn: 'Completed',
+        countNounVi: 'hố',
+        countNounEn: 'BH',
+        totalNounVi: 'HỐ KHOAN',
+        totalNounEn: 'BOREHOLES',
+        titleVi: 'BÁO CÁO NGÀY KHẢO SÁT ĐỊA CHẤT',
+        titleEn: 'GEOTECHNICAL INVESTIGATION DAILY REPORT',
+        sec1Vi: 'I. TỔNG HỢP TIẾN ĐỘ KHOAN KHẢO SÁT ĐỊA CHẤT',
+        sec1En: 'GEOTECHNICAL DRILLING PROGRESS',
+        sec3Vi: 'III. SƠ ĐỒ MẶT BẰNG TỔNG THỂ BỐ TRÍ HỐ KHOAN',
+        sec3En: 'Overall Borehole Location Layout Plan',
+        mapBannerVi: 'MẶT BẰNG TỔNG THỂ HỐ KHOAN',
+        mapBannerEn: 'OVERALL BOREHOLE LOCATION PLAN',
+        mapCaptionVi: 'Sơ đồ mặt bằng tổng thể bố trí vị trí các hố khoan khảo sát địa chất (HK1 ÷ HK10)',
+        mapCaptionEn: 'Overall Site Layout Plan of Geotechnical Investigation Boreholes (HK1 ÷ HK10)',
+        weather: 'Nắng ráo / Sunny • Máy khoan XY-1',
+        nextWorkVi: 'Tiếp tục khoan hoàn thiện và thí nghiệm SPT hố khoan HK2; chuẩn bị di chuyển thiết bị sang vị trí hố khoan HK3.',
+        nextWorkEn: 'Continue drilling and SPT testing at borehole HK2; prepare rig mobilization to borehole HK3.',
+        sampleRows: [
+          { id: 1, name: 'HK1', x: '1209772.92', y: '463967.98', z: '40.05', unit: 'm', contract: 30.0, extra: 0.0, start: '30/11/2026', end: '01/12/2026', done: 30.0 },
+          { id: 2, name: 'HK2', x: '1209794.95', y: '463942.06', z: '40.73', unit: 'm', contract: 30.0, extra: 0.0, start: '01/12/2026', end: '', done: 22.0 },
+          { id: 3, name: 'HK3', x: '1209782.86', y: '463912.32', z: '39.12', unit: 'm', contract: 30.0, extra: 0.0, start: '', end: '', done: 0.0 },
+          { id: 4, name: 'HK4', x: '1209808.38', y: '463971.04', z: '42.02', unit: 'm', contract: 30.0, extra: 0.0, start: '', end: '', done: 0.0 },
+          { id: 5, name: 'HK5', x: '1209826.88', y: '463954.76', z: '42.96', unit: 'm', contract: 30.0, extra: 0.0, start: '', end: '', done: 0.0 },
+          { id: 6, name: 'HK6', x: '1209818.79', y: '463924.41', z: '42.53', unit: 'm', contract: 30.0, extra: 0.0, start: '', end: '', done: 0.0 },
+          { id: 7, name: 'HK7', x: '1209826.91', y: '463889.05', z: '43.16', unit: 'm', contract: 20.0, extra: 0.0, start: '', end: '', done: 0.0 },
+          { id: 8, name: 'HK8', x: '1209798.53', y: '463881.06', z: '43.10', unit: 'm', contract: 20.0, extra: 0.0, start: '', end: '', done: 0.0 },
+          { id: 9, name: 'HK9', x: '1209909.37', y: '463820.51', z: '46.40', unit: 'm', contract: 10.0, extra: 0.0, start: '', end: '', done: 0.0 },
+          { id: 10, name: 'HK10', x: '1209884.03', y: '463814.09', z: '46.11', unit: 'm', contract: 10.0, extra: 0.0, start: '', end: '', done: 0.0 }
+        ]
+      },
+      cpt: {
+        key: 'cpt',
+        tabLabel: 'Xuyên tĩnh',
+        prefix: 'CPT',
+        defaultUnit: 'm',
+        pointColVi: 'Điểm xuyên',
+        pointColEn: 'CPT Point',
+        contractColVi: 'Chiều sâu HĐ',
+        contractColEn: 'Contract Depth',
+        doneColVi: 'Chiều sâu HT',
+        doneColEn: 'Completed',
+        countNounVi: 'điểm',
+        countNounEn: 'CPT',
+        totalNounVi: 'ĐIỂM XUYÊN TĨNH',
+        totalNounEn: 'CPT POINTS',
+        titleVi: 'BÁO CÁO NGÀY THÍ NGHIỆM XUYÊN TĨNH (CPT / CPTu)',
+        titleEn: 'CONE PENETRATION TEST (CPT / CPTu) DAILY REPORT',
+        sec1Vi: 'I. TỔNG HỢP TIẾN ĐỘ THÍ NGHIỆM XUYÊN TĨNH HIỆN TRƯỜNG',
+        sec1En: 'CONE PENETRATION TESTING PROGRESS',
+        sec3Vi: 'III. SƠ ĐỒ MẶT BẰNG BỐ TRÍ ĐIỂM THÍ NGHIỆM XUYÊN TĨNH',
+        sec3En: 'Overall CPT Location Layout Plan',
+        mapBannerVi: 'MẶT BẰNG BỐ TRÍ ĐIỂM XUYÊN TĨNH (CPT / CPTu)',
+        mapBannerEn: 'OVERALL CPT / CPTu LOCATION PLAN',
+        mapCaptionVi: 'Sơ đồ mặt bằng tổng thể bố trí các điểm thí nghiệm xuyên tĩnh (CPT1 ÷ CPT6)',
+        mapCaptionEn: 'Overall Site Layout Plan of Cone Penetration Test Points (CPT1 ÷ CPT6)',
+        weather: 'Nắng ráo / Sunny • Máy xuyên thủy lực 20T',
+        nextWorkVi: 'Tiếp tục thí nghiệm xuyên tĩnh điểm CPT3, CPT4 và thí nghiệm tiêu tán áp lực nước lỗ rỗng tại chiều sâu thiết kế.',
+        nextWorkEn: 'Continue CPTu sounding at CPT3, CPT4 and perform pore water pressure dissipation tests at target depths.',
+        sampleRows: [
+          { id: 1, name: 'CPT1', x: '1209775.10', y: '463965.40', z: '40.10', unit: 'm', contract: 25.0, extra: 0.0, start: '30/11/2026', end: '30/11/2026', done: 25.0 },
+          { id: 2, name: 'CPT2', x: '1209792.45', y: '463940.12', z: '40.68', unit: 'm', contract: 25.0, extra: 0.0, start: '30/11/2026', end: '01/12/2026', done: 25.0 },
+          { id: 3, name: 'CPT3', x: '1209784.20', y: '463915.80', z: '39.25', unit: 'm', contract: 25.0, extra: 0.0, start: '01/12/2026', end: '', done: 16.5 },
+          { id: 4, name: 'CPT4', x: '1209810.05', y: '463968.90', z: '41.95', unit: 'm', contract: 20.0, extra: 0.0, start: '', end: '', done: 0.0 },
+          { id: 5, name: 'CPT5', x: '1209825.60', y: '463950.30', z: '42.80', unit: 'm', contract: 20.0, extra: 0.0, start: '', end: '', done: 0.0 },
+          { id: 6, name: 'CPT6', x: '1209815.40', y: '463922.15', z: '42.40', unit: 'm', contract: 20.0, extra: 0.0, start: '', end: '', done: 0.0 }
+        ]
+      },
+      plt: {
+        key: 'plt',
+        tabLabel: 'Nén tĩnh đất nền',
+        prefix: 'NT',
+        defaultUnit: 'điểm',
+        pointColVi: 'Điểm nén',
+        pointColEn: 'Test Point',
+        contractColVi: 'KL Hợp đồng',
+        contractColEn: 'Contract',
+        doneColVi: 'KL Hoàn thành',
+        doneColEn: 'Completed',
+        countNounVi: 'điểm',
+        countNounEn: 'PLT',
+        totalNounVi: 'ĐIỂM NÉN TĨNH ĐẤT NỀN',
+        totalNounEn: 'PLATE LOAD TEST POINTS',
+        titleVi: 'BÁO CÁO NGÀY THÍ NGHIỆM NÉN TẢI TĨNH ĐẤT NỀN (PLT)',
+        titleEn: 'PLATE LOAD TEST (PLT) DAILY REPORT',
+        sec1Vi: 'I. TỔNG HỢP TIẾN ĐỘ THÍ NGHIỆM NÉN TẢI TĨNH ĐẤT NỀN',
+        sec1En: 'PLATE LOAD TESTING PROGRESS SUMMARY',
+        sec3Vi: 'III. SƠ ĐỒ MẶT BẰNG BỐ TRÍ ĐIỂM THÍ NGHIỆM NÉN TĨNH ĐẤT NỀN',
+        sec3En: 'Overall Plate Load Test Location Layout Plan',
+        mapBannerVi: 'MẶT BẰNG BỐ TRÍ ĐIỂM NÉN TẢI TĨNH ĐẤT NỀN (PLT)',
+        mapBannerEn: 'OVERALL PLATE LOAD TEST LOCATION PLAN',
+        mapCaptionVi: 'Sơ đồ mặt bằng bố trí các điểm thí nghiệm bàn nén hiện trường (NT1 ÷ NT4)',
+        mapCaptionEn: 'Overall Site Layout Plan of Field Plate Load Test Points (NT1 ÷ NT4)',
+        weather: 'Nắng ráo / Sunny • Bàn nén D=300/600mm, Kích 50T',
+        nextWorkVi: 'Tiếp tục gia tải các cấp tải tiếp theo tại điểm NT2 theo quy trình; theo dõi ổn định độ lún và chuẩn bị lắp đặt hệ đối trọng tại NT3.',
+        nextWorkEn: 'Continue step loading at test point NT2 per test procedure; monitor settlement stabilization and prepare kentledge setup at NT3.',
+        sampleRows: [
+          { id: 1, name: 'NT1', x: '1209780.15', y: '463960.20', z: '39.50', unit: 'điểm', contract: 1.0, extra: 0.0, start: '29/11/2026', end: '30/11/2026', done: 1.0 },
+          { id: 2, name: 'NT2', x: '1209805.40', y: '463935.75', z: '40.10', unit: 'điểm', contract: 1.0, extra: 0.0, start: '01/12/2026', end: '', done: 0.6 },
+          { id: 3, name: 'NT3', x: '1209822.10', y: '463918.50', z: '41.80', unit: 'điểm', contract: 1.0, extra: 0.0, start: '', end: '', done: 0.0 },
+          { id: 4, name: 'NT4', x: '1209840.85', y: '463895.30', z: '42.35', unit: 'điểm', contract: 1.0, extra: 0.0, start: '', end: '', done: 0.0 }
+        ]
+      },
+      well: {
+        key: 'well',
+        tabLabel: 'Giếng quan trắc',
+        prefix: 'GQT',
+        defaultUnit: 'm',
+        pointColVi: 'Giếng QT',
+        pointColEn: 'Obs. Well',
+        contractColVi: 'Chiều sâu HĐ',
+        contractColEn: 'Contract Depth',
+        doneColVi: 'Chiều sâu HT',
+        doneColEn: 'Completed',
+        countNounVi: 'giếng',
+        countNounEn: 'Wells',
+        totalNounVi: 'GIẾNG QUAN TRẮC',
+        totalNounEn: 'OBSERVATION WELLS',
+        titleVi: 'BÁO CÁO NGÀY THI CÔNG & QUAN TRẮC GIẾNG NƯỚC NGẦM',
+        titleEn: 'OBSERVATION WELL INSTALLATION & MONITORING DAILY REPORT',
+        sec1Vi: 'I. TỔNG HỢP TIẾN ĐỘ THI CÔNG GIẾNG QUAN TRẮC ĐỊA CHẤT THỦY VĂN',
+        sec1En: 'HYDROGEOLOGICAL OBSERVATION WELL PROGRESS',
+        sec3Vi: 'III. SƠ ĐỒ MẶT BẰNG BỐ TRÍ HỆ THỐNG GIẾNG QUAN TRẮC',
+        sec3En: 'Overall Observation Well Network Layout Plan',
+        mapBannerVi: 'MẶT BẰNG TỔNG THỂ GIẾNG QUAN TRẮC (GQT / OW)',
+        mapBannerEn: 'OVERALL OBSERVATION WELL LOCATION PLAN',
+        mapCaptionVi: 'Sơ đồ mặt bằng tổng thể bố trí các giếng quan trắc mực nước ngầm (GQT1 ÷ GQT4)',
+        mapCaptionEn: 'Overall Site Layout Plan of Groundwater Observation Wells (GQT1 ÷ GQT4)',
+        weather: 'Nắng ráo / Sunny • Máy khoan XY-1, Ống PVC D60',
+        nextWorkVi: 'Hoàn thiện hạ ống lọc PVC, chèn sỏi thạch anh, làm nút sét bentonite tại GQT2 và đo mực nước ngầm ổn định tại GQT1.',
+        nextWorkEn: 'Complete slotted PVC screen installation, gravel pack, bentonite seal at GQT2, and measure stabilized water level at GQT1.',
+        sampleRows: [
+          { id: 1, name: 'GQT1', x: '1209770.50', y: '463970.10', z: '40.02', unit: 'm', contract: 20.0, extra: 0.0, start: '29/11/2026', end: '30/11/2026', done: 20.0 },
+          { id: 2, name: 'GQT2', x: '1209815.20', y: '463948.60', z: '42.15', unit: 'm', contract: 20.0, extra: 0.0, start: '01/12/2026', end: '', done: 14.0 },
+          { id: 3, name: 'GQT3', x: '1209830.40', y: '463892.30', z: '43.05', unit: 'm', contract: 20.0, extra: 0.0, start: '', end: '', done: 0.0 },
+          { id: 4, name: 'GQT4', x: '1209895.10', y: '463818.40', z: '46.20', unit: 'm', contract: 15.0, extra: 0.0, start: '', end: '', done: 0.0 }
+        ]
+      },
+      mixed: {
+        key: 'mixed',
+        tabLabel: 'Điểm KS',
+        prefix: 'HK',
+        defaultUnit: 'm',
+        pointColVi: 'Ký hiệu điểm',
+        pointColEn: 'Point ID',
+        contractColVi: 'KL Hợp đồng',
+        contractColEn: 'Contract',
+        doneColVi: 'KL Hoàn thành',
+        doneColEn: 'Completed',
+        countNounVi: 'điểm',
+        countNounEn: 'Points',
+        totalNounVi: 'ĐIỂM KHẢO SÁT',
+        totalNounEn: 'SURVEY POINTS',
+        titleVi: 'BÁO CÁO NGÀY KHẢO SÁT ĐỊA CHẤT CÔNG TRÌNH',
+        titleEn: 'GEOTECHNICAL SITE INVESTIGATION DAILY REPORT',
+        sec1Vi: 'I. TỔNG HỢP TIẾN ĐỘ CÁC HẠNG MỤC KHẢO SÁT HIỆN TRƯỜNG',
+        sec1En: 'FIELD GEOTECHNICAL INVESTIGATION PROGRESS',
+        sec3Vi: 'III. SƠ ĐỒ MẶT BẰNG TỔNG THỂ BỐ TRÍ CÁC ĐIỂM KHẢO SÁT',
+        sec3En: 'Overall Site Investigation Layout Plan',
+        mapBannerVi: 'MẶT BẰNG TỔNG THỂ CÁC ĐIỂM KHẢO SÁT (HK, CPT, PLT, GQT)',
+        mapBannerEn: 'OVERALL GEOTECHNICAL INVESTIGATION LAYOUT PLAN',
+        mapCaptionVi: 'Sơ đồ mặt bằng bố trí tổng hợp: Hố khoan (HK), Xuyên tĩnh (CPT), Nén tĩnh (NT) và Giếng quan trắc (GQT)',
+        mapCaptionEn: 'Combined Site Layout Plan: Boreholes (HK), CPT, Plate Load Tests (NT), and Observation Wells (GQT)',
+        weather: 'Nắng ráo / Sunny • Tổ hợp máy khoan XY-1, CPT 20T & Bàn nén',
+        nextWorkVi: 'Tiếp tục thi công hố khoan HK2, xuyên tĩnh CPT2, gia tải nén tĩnh NT1 và quan trắc mực nước tại giếng GQT1.',
+        nextWorkEn: 'Continue drilling HK2, CPT2 sounding, PLT loading at NT1, and groundwater monitoring at GQT1.',
+        sampleRows: [
+          { id: 1, name: 'HK1', x: '1209772.92', y: '463967.98', z: '40.05', unit: 'm', contract: 30.0, extra: 0.0, start: '30/11/2026', end: '01/12/2026', done: 30.0 },
+          { id: 2, name: 'HK2', x: '1209794.95', y: '463942.06', z: '40.73', unit: 'm', contract: 30.0, extra: 0.0, start: '01/12/2026', end: '', done: 22.0 },
+          { id: 3, name: 'CPT1', x: '1209782.86', y: '463912.32', z: '39.12', unit: 'm', contract: 25.0, extra: 0.0, start: '30/11/2026', end: '30/11/2026', done: 25.0 },
+          { id: 4, name: 'CPT2', x: '1209808.38', y: '463971.04', z: '42.02', unit: 'm', contract: 25.0, extra: 0.0, start: '01/12/2026', end: '', done: 15.0 },
+          { id: 5, name: 'NT1', x: '1209826.88', y: '463954.76', z: '42.96', unit: 'điểm', contract: 1.0, extra: 0.0, start: '01/12/2026', end: '', done: 0.5 },
+          { id: 6, name: 'GQT1', x: '1209818.79', y: '463924.41', z: '42.53', unit: 'm', contract: 20.0, extra: 0.0, start: '30/11/2026', end: '01/12/2026', done: 20.0 }
+        ]
+      }
+    };
+
+    // SVG Logo Công ty mặc định: HAI LAS-XD451 ISO 9001:2015
+    const DEFAULT_LEFT_LOGO_SVG = `
+      <svg viewBox="0 0 240 105" class="h-16 w-auto" xmlns="http://www.w3.org/2000/svg">
+        <rect x="6" y="6" width="132" height="68" rx="34" fill="#ffffff" stroke="#dc2626" stroke-width="4.5"/>
+        <text x="20" y="54" font-family="Arial Black, sans-serif" font-size="40" font-weight="900" fill="#0284c7">H</text>
+        <polygon points="73,16 52,56 94,56" fill="none" stroke="#dc2626" stroke-width="2.5"/>
+        <line x1="68" y1="24" x2="78" y2="24" stroke="#dc2626" stroke-width="2.5"/>
+        <line x1="64" y1="31" x2="82" y2="31" stroke="#dc2626" stroke-width="2.5"/>
+        <line x1="60" y1="38" x2="86" y2="38" stroke="#dc2626" stroke-width="2.5"/>
+        <line x1="56" y1="45" x2="90" y2="45" stroke="#dc2626" stroke-width="2.5"/>
+        <line x1="53" y1="52" x2="93" y2="52" stroke="#dc2626" stroke-width="2.5"/>
+        <text x="102" y="54" font-family="Arial Black, sans-serif" font-size="40" font-weight="900" fill="#0284c7">I</text>
+        <circle cx="190" cy="42" r="36" fill="#eff6ff" stroke="#1e40af" stroke-width="3"/>
+        <circle cx="190" cy="42" r="29" fill="none" stroke="#1e40af" stroke-width="1.2" stroke-dasharray="3 2"/>
+        <rect x="150" y="32" width="80" height="20" rx="4" fill="#1e40af"/>
+        <text x="190" y="46" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#ffffff">ISO 9001</text>
+        <text x="190" y="24" text-anchor="middle" font-family="Arial, sans-serif" font-size="7.5" font-weight="bold" fill="#1e40af">CERTIFIED</text>
+        <text x="190" y="65" text-anchor="middle" font-family="Arial, sans-serif" font-size="7" font-weight="bold" fill="#1e40af">QMS QUALITY</text>
+        <text x="72" y="92" text-anchor="middle" font-family="Georgia, serif" font-size="16" font-weight="bold" fill="#0f172a">LAS - XD451</text>
+        <text x="190" y="92" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" font-weight="bold" fill="#0284c7">TQC.3434</text>
+      </svg>
+    `;
+
+    // Chữ ký SVG mực xanh mặc định
+    const DEFAULT_SIG1_DATA_URL = "data:image/svg+xml;utf8," + encodeURIComponent(`
+      <svg viewBox="0 0 220 90" xmlns="http://www.w3.org/2000/svg">
+        <path d="M25,65 C45,20 65,15 72,48 C76,65 88,30 105,35 C115,38 110,60 125,52 C142,42 165,25 195,22 M55,52 C95,46 145,42 198,44"
+              fill="none" stroke="#1d4ed8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    `);
+
+    // Sơ đồ mặt bằng SVG minh họa
+    const DEFAULT_SITE_MAP_SVG = `
+      <svg viewBox="0 0 800 440" class="w-full h-full object-contain" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#cbd5e1" stroke-width="0.8"/>
+          </pattern>
+        </defs>
+        <rect width="800" height="440" fill="#e2e8f0"/>
+        <rect width="800" height="440" fill="url(#grid)"/>
+        <rect x="65" y="28" width="670" height="385" fill="#ecfdf5" stroke="#dc2626" stroke-width="3.5"/>
+        <rect x="520" y="95" width="185" height="255" rx="90" fill="#fca5a5" stroke="#b91c1c" stroke-width="2"/>
+        <rect x="548" y="135" width="129" height="175" fill="#4ade80" stroke="#ffffff" stroke-width="1.5"/>
+        <line x1="548" y1="222" x2="677" y2="222" stroke="#ffffff" stroke-width="1.5"/>
+        <circle cx="612" cy="222" r="18" fill="none" stroke="#ffffff" stroke-width="1.5"/>
+        <path d="M 300,410 L 300,165 C 300,85 500,85 500,165 L 500,410" fill="none" stroke="#94a3b8" stroke-width="16"/>
+        <path d="M 70,255 L 300,255" fill="none" stroke="#94a3b8" stroke-width="14"/>
+        <rect x="330" y="275" width="140" height="105" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
+        <text x="400" y="332" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="bold" fill="#334155">NHÀ THI ĐẤU TRUNG TÂM</text>
+        <g font-family="Arial, sans-serif" font-size="12" font-weight="bold">
+          <rect x="95" y="55" width="10" height="10" fill="#ffffff" stroke="#0f172a" stroke-width="2.5"/>
+          <text x="110" y="65" fill="#0f172a">HK9</text>
+          <rect x="95" y="105" width="10" height="10" fill="#ffffff" stroke="#0f172a" stroke-width="2.5"/>
+          <text x="60" y="115" fill="#0f172a">HK10</text>
+          <rect x="272" y="168" width="10" height="10" fill="#ffffff" stroke="#0f172a" stroke-width="2.5"/>
+          <text x="242" y="182" fill="#0f172a">HK7</text>
+          <rect x="272" y="220" width="10" height="10" fill="#ffffff" stroke="#0f172a" stroke-width="2.5"/>
+          <text x="242" y="232" fill="#0f172a">HK8</text>
+          <rect x="405" y="138" width="10" height="10" fill="#ffffff" stroke="#0f172a" stroke-width="2.5"/>
+          <text x="420" y="148" fill="#0f172a">HK5</text>
+          <rect x="348" y="168" width="10" height="10" fill="#ffffff" stroke="#0f172a" stroke-width="2.5"/>
+          <text x="335" y="188" fill="#0f172a">HK6</text>
+          <rect x="448" y="165" width="10" height="10" fill="#ffffff" stroke="#0f172a" stroke-width="2.5"/>
+          <text x="418" y="175" fill="#0f172a">HK4</text>
+          <rect x="396" y="200" width="11" height="11" fill="#f59e0b" stroke="#0f172a" stroke-width="2.5"/>
+          <text x="364" y="212" fill="#b45309">HK2 (73%)</text>
+          <rect x="342" y="234" width="10" height="10" fill="#ffffff" stroke="#0f172a" stroke-width="2.5"/>
+          <text x="356" y="246" fill="#0f172a">HK3</text>
+          <rect x="460" y="228" width="11" height="11" fill="#10b981" stroke="#0f172a" stroke-width="2.5"/>
+          <text x="475" y="240" fill="#047857">HK1 (100%)</text>
+        </g>
+        <g transform="translate(745, 45)">
+          <circle cx="0" cy="0" r="18" fill="#ffffff" stroke="#0f294a" stroke-width="1.5"/>
+          <polygon points="0,-14 -5,4 0,0 5,4" fill="#dc2626"/>
+          <text x="0" y="14" text-anchor="middle" font-size="9" font-weight="bold" fill="#0f294a">N</text>
+        </g>
+        <rect x="75" y="368" width="210" height="36" rx="4" fill="#ffffff" fill-opacity="0.92" stroke="#64748b"/>
+        <rect x="85" y="376" width="9" height="9" fill="#10b981" stroke="#0f172a" stroke-width="1.5"/>
+        <text x="100" y="384" font-size="10" fill="#0f172a">Đã hoàn thành (Completed)</text>
+        <rect x="85" y="390" width="9" height="9" fill="#f59e0b" stroke="#0f172a" stroke-width="1.5"/>
+        <text x="100" y="398" font-size="10" fill="#0f172a">Đang thi công (In Progress)</text>
+      </svg>
+    `;
+
+    // =========================================================================
+    // 2. STATE DỮ LIỆU CHÍNH CỦA ỨNG DỤNG
+    // =========================================================================
+    const INITIAL_STATE = {
+      surveyType: 'borehole', // 'borehole' | 'cpt' | 'plt' | 'well' | 'mixed'
+      langMode: 'bi', // 'vi' | 'en' | 'bi'
+      orientation: 'portrait',
+      titleVi: 'BÁO CÁO NGÀY KHẢO SÁT ĐỊA CHẤT',
+      titleEn: 'GEOTECHNICAL INVESTIGATION DAILY REPORT',
+      reportNo: 'BCN-01',
+      reportDate: '30/11/2026',
+      projectVi: 'TRUNG TÂM HUẤN LUYỆN THỂ THAO QUỐC GIA - CƠ SỞ MŨI NÉ',
+      projectEn: 'NATIONAL SPORTS TRAINING CENTER - MUI NE CAMPUS',
+      locationVi: 'Đường Nguyễn Thông, Khu phố 1, Phường Phú Thủy, Tỉnh Lâm Đồng',
+      locationEn: 'Nguyen Thong St., Quarter 1, Phu Thuy Ward, Lam Dong Province',
+      engineer: 'VŨ SỸ LƯƠNG',
+      weather: 'Nắng ráo / Sunny • Máy khoan XY-1',
+
+      leftLogoImg: null,
+      leftOrgVi: 'CÔNG TY TNHH TƯ VẤN KHẢO SÁT XÂY DỰNG TỔNG HỢP H.A.I',
+      leftOrgEn: 'HAI SURVEY & CONSTRUCTION CO., LTD',
+
+      nextWorkVi: 'Tiếp tục khoan hoàn thiện và thí nghiệm SPT hố khoan HK2; chuẩn bị di chuyển thiết bị sang vị trí hố khoan HK3.',
+      nextWorkEn: 'Continue drilling and SPT testing at borehole HK2; prepare rig mobilization to borehole HK3.',
+
+      mapImage: null,
+      mapHeight: 180,
+      mapCaptionVi: 'Sơ đồ mặt bằng tổng thể bố trí vị trí các hố khoan khảo sát địa chất (HK1 ÷ HK10)',
+      mapCaptionEn: 'Overall Site Layout Plan of Geotechnical Investigation Boreholes (HK1 ÷ HK10)',
+
+      sig1DateVi: 'Mũi Né, ngày 30 tháng 11 năm 2026',
+      sig1DateEn: 'Mui Ne, November 30, 2026',
+      sig1RoleVi: 'NGƯỜI THỰC HIỆN',
+      sig1RoleEn: 'Prepared by',
+      sig1Name: 'VŨ SỸ LƯƠNG',
+      sig1Img: DEFAULT_SIG1_DATA_URL,
+      sig1Blend: true,
+
+      boreholes: structuredClone(SURVEY_PRESETS.borehole.sampleRows)
+    };
+
+    const STORAGE_KEY = 'geo_daily_report_v3';
+    let reportState = loadState();
+    let undoStack = [];
+    let currentEditorTab = 'general';
+    const MAX_UNDO = 20;
+
+    function getPreset() {
+      return SURVEY_PRESETS[reportState.surveyType] || SURVEY_PRESETS.borehole;
+    }
+
+    function pushUndoSnapshot(actionLabel = '') {
+      undoStack.push({
+        snapshot: structuredClone(reportState),
+        label: actionLabel
+      });
+      if (undoStack.length > MAX_UNDO) {
+        undoStack.shift();
+      }
+      updateUndoButtonUI();
+    }
+
+    function updateUndoButtonUI() {
+      const btn = document.getElementById('btn-undo');
+      if (!btn) return;
+      btn.disabled = undoStack.length === 0;
+      btn.title = undoStack.length > 0
+        ? `Hoàn tác: ${undoStack[undoStack.length - 1].label || 'Thao tác trước'} (${undoStack.length})`
+        : 'Không có tác vụ để hoàn tác';
+    }
+
+    function undoLastAction() {
+      if (undoStack.length === 0) return;
+      const prev = undoStack.pop();
+      reportState = prev.snapshot;
+      saveState();
+      initApp();
+      showToast(`Đã hoàn tác: ${prev.label || 'thao tác trước'}`);
+    }
+
+    function updateEngineerName(val) {
+      reportState.engineer = val;
+      reportState.sig1Name = val;
+      const inpEng = document.getElementById('inp-engineer');
+      const inpSig = document.getElementById('inp-sig1-name');
+      if (inpEng && inpEng.value !== val) inpEng.value = val;
+      if (inpSig && inpSig.value !== val) inpSig.value = val;
+      saveState();
+      renderPreview();
+    }
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          return { ...structuredClone(INITIAL_STATE), ...JSON.parse(saved) };
+        }
+      } catch (e) {
+        console.warn('Không thể tải dữ liệu từ bộ nhớ trình duyệt:', e);
+      }
+      return structuredClone(INITIAL_STATE);
+    }
+
+    function saveState(showNotify = false) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(reportState));
+        if (showNotify) showToast('Đã lưu thay đổi vào trình duyệt');
+      } catch (e) {
+        console.warn('Dung lượng ảnh lớn, vượt quá LocalStorage:', e);
+      }
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      document.getElementById('toast-msg').textContent = msg;
+      box.classList.remove('hidden');
+      box.classList.add('flex');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+        box.classList.remove('flex');
+      }, 2500);
+    }
+
+    // =========================================================================
+    // 3. CHUYỂN ĐỔI LOẠI BÁO CÁO (KHOAN, XUYÊN TĨNH CPT, NÉN TĨNH PLT, GIẾNG QUAN TRẮC)
+    // =========================================================================
+    function setSurveyType(typeKey, loadSampleData = false) {
+      const preset = SURVEY_PRESETS[typeKey];
+      if (!preset) return;
+
+      pushUndoSnapshot(`Đổi loại báo cáo sang ${preset.tabLabel}`);
+      reportState.surveyType = typeKey;
+      reportState.titleVi = preset.titleVi;
+      reportState.titleEn = preset.titleEn;
+      reportState.weather = preset.weather;
+      reportState.nextWorkVi = preset.nextWorkVi;
+      reportState.nextWorkEn = preset.nextWorkEn;
+      reportState.mapCaptionVi = preset.mapCaptionVi;
+      reportState.mapCaptionEn = preset.mapCaptionEn;
+
+      // Nếu người dùng yêu cầu nạp mẫu chuẩn HOẶC đang dùng nguyên bộ mẫu mặc định chưa sửa số liệu thì tự chuyển đổi dữ liệu mẫu tương ứng
+      const isDefaultUnmodified = Object.values(SURVEY_PRESETS).some(
+        p => JSON.stringify(p.sampleRows) === JSON.stringify(reportState.boreholes)
+      );
+      if (loadSampleData || isDefaultUnmodified) {
+        reportState.boreholes = structuredClone(preset.sampleRows);
+      }
+
+      saveState();
+      syncInputsFromState();
+      renderBoreholeEditors();
+      renderPreview();
+      showToast(`Đã chuyển sang mẫu báo cáo: ${preset.tabLabel}`);
+    }
+
+    function loadSampleForCurrentType() {
+      const preset = getPreset();
+      pushUndoSnapshot(`Nạp dữ liệu mẫu ${preset.tabLabel}`);
+      reportState.boreholes = structuredClone(preset.sampleRows);
+      reportState.titleVi = preset.titleVi;
+      reportState.titleEn = preset.titleEn;
+      reportState.weather = preset.weather;
+      reportState.nextWorkVi = preset.nextWorkVi;
+      reportState.nextWorkEn = preset.nextWorkEn;
+      reportState.mapCaptionVi = preset.mapCaptionVi;
+      reportState.mapCaptionEn = preset.mapCaptionEn;
+      saveState();
+      syncInputsFromState();
+      renderBoreholeEditors();
+      renderPreview();
+      showToast(`Đã nạp dữ liệu mẫu chuẩn cho ${preset.tabLabel}`);
+    }
+
+    function updateSurveyTypeUI() {
+      const current = reportState.surveyType || 'borehole';
+      document.querySelectorAll('.stype-btn').forEach(btn => {
+        const isSelected = btn.getAttribute('data-stype') === current;
+        if (isSelected) {
+          btn.classList.add('bg-indigo-600', 'text-white', 'border-indigo-700', 'shadow-sm');
+          btn.classList.remove('bg-white', 'text-slate-700', 'border-slate-300', 'hover:bg-indigo-50');
+        } else {
+          btn.classList.remove('bg-indigo-600', 'text-white', 'border-indigo-700', 'shadow-sm');
+          btn.classList.add('bg-white', 'text-slate-700', 'border-slate-300', 'hover:bg-indigo-50');
+        }
+      });
+
+      const quickSel = document.getElementById('quick-survey-type-select');
+      if (quickSel) quickSel.value = current;
+    }
+
+    // =========================================================================
+    // 4. CẬP NHẬT GIAO DIỆN & RENDER BẢN XEM TRƯỚC A4
+    // =========================================================================
+    function syncInputsFromState() {
+      document.getElementById('inp-title-vi').value = reportState.titleVi;
+      document.getElementById('inp-title-en').value = reportState.titleEn;
+      document.getElementById('inp-project-vi').value = reportState.projectVi;
+      document.getElementById('inp-project-en').value = reportState.projectEn;
+      document.getElementById('inp-location-vi').value = reportState.locationVi;
+      document.getElementById('inp-location-en').value = reportState.locationEn;
+      document.getElementById('inp-report-date').value = reportState.reportDate;
+      document.getElementById('inp-report-no').value = reportState.reportNo;
+      document.getElementById('inp-engineer').value = reportState.engineer;
+      document.getElementById('inp-sig1-name').value = reportState.sig1Name || reportState.engineer;
+      document.getElementById('inp-weather').value = reportState.weather;
+
+      document.getElementById('inp-left-org-vi').value = reportState.leftOrgVi;
+      document.getElementById('inp-left-org-en').value = reportState.leftOrgEn;
+
+      document.getElementById('inp-next-vi').value = reportState.nextWorkVi;
+      document.getElementById('inp-next-en').value = reportState.nextWorkEn;
+
+      document.getElementById('map-height-val').textContent = reportState.mapHeight;
+      document.querySelector('#tab-maps input[type="range"]').value = reportState.mapHeight;
+      document.getElementById('inp-map-caption-vi').value = reportState.mapCaptionVi;
+      document.getElementById('inp-map-caption-en').value = reportState.mapCaptionEn;
+
+      document.getElementById('inp-sig1-date-vi').value = reportState.sig1DateVi;
+      document.getElementById('inp-sig1-date-en').value = reportState.sig1DateEn;
+      document.getElementById('inp-sig1-role-vi').value = reportState.sig1RoleVi;
+      document.getElementById('inp-sig1-role-en').value = reportState.sig1RoleEn;
+      document.getElementById('chk-sig1-blend').checked = reportState.sig1Blend;
+
+      updateSurveyTypeUI();
+      applyLanguageUI();
+      updateUndoButtonUI();
+    }
+
+    function setLanguageMode(mode) {
+      reportState.langMode = mode;
+      saveState();
+      applyLanguageUI();
+      renderPreview();
+    }
+
+    function applyLanguageUI() {
+      const mode = reportState.langMode || 'bi';
+      ['vi', 'en', 'bi'].forEach(m => {
+        const btn = document.getElementById(`lang-btn-${m}`);
+        if (!btn) return;
+        if (m === mode) {
+          btn.classList.add('bg-blue-600', 'text-white');
+          btn.classList.remove('text-slate-300', 'hover:text-white');
+        } else {
+          btn.classList.remove('bg-blue-600', 'text-white');
+          btn.classList.add('text-slate-300', 'hover:text-white');
+        }
+      });
+
+      document.querySelectorAll('.lang-vi-field').forEach(el => {
+        el.classList.toggle('hidden', mode === 'en');
+      });
+      document.querySelectorAll('.lang-en-field').forEach(el => {
+        el.classList.toggle('hidden', mode === 'vi');
+      });
+    }
+
+    function updateField(key, value) {
+      reportState[key] = value;
+      saveState();
+      renderPreview();
+    }
+
+    function updateMapHeight(val) {
+      reportState.mapHeight = Number(val);
+      const heightValEl = document.getElementById('map-height-val');
+      if (heightValEl) heightValEl.textContent = val;
+      saveState();
+      renderPreview();
+    }
+
+    function setTextSafe(id, value) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = value ?? '';
+    }
+
+    function setHtmlSafe(id, html) {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = html ?? '';
+    }
+
+    function toggleHiddenSafe(id, shouldHide) {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle('hidden', Boolean(shouldHide));
+    }
+
+    function renderPreview() {
+      const mode = reportState.langMode || 'bi';
+      const showVi = mode === 'vi' || mode === 'bi';
+      const showEn = mode === 'en' || mode === 'bi';
+      const preset = getPreset();
+
+      const sheets = document.querySelectorAll('.a4-sheet');
+      sheets.forEach(s => {
+        if (reportState.orientation === 'landscape') s.classList.add('landscape');
+        else s.classList.remove('landscape');
+      });
+
+      // Tiêu đề & Dự án
+      setTextSafe('render-title-vi', reportState.titleVi);
+      setTextSafe('render-title-en', reportState.titleEn);
+      toggleHiddenSafe('render-title-vi', !showVi);
+      toggleHiddenSafe('render-title-en', !showEn);
+
+      setHtmlSafe(
+        'lbl-report-no',
+        mode === 'vi' ? 'Số BB' : mode === 'en' ? 'Report No.' : 'Số BB / <span class="italic font-normal">Report No.</span>'
+      );
+      setHtmlSafe(
+        'lbl-report-date',
+        mode === 'vi' ? 'Ngày' : mode === 'en' ? 'Date' : 'Ngày / <span class="italic font-normal">Date</span>'
+      );
+
+      setTextSafe('render-report-no', reportState.reportNo);
+      setTextSafe('render-report-date', reportState.reportDate);
+      setTextSafe('render-p2-date', reportState.reportDate);
+      setTextSafe('render-p2-no', reportState.reportNo);
+
+      setHtmlSafe(
+        'lbl-project',
+        mode === 'vi' ? 'DỰ ÁN:' : mode === 'en' ? 'PROJECT:' : 'DỰ ÁN / <span class="italic font-semibold text-slate-600">PROJECT:</span>'
+      );
+      setHtmlSafe(
+        'lbl-location',
+        mode === 'vi' ? 'ĐỊA ĐIỂM:' : mode === 'en' ? 'LOCATION:' : 'ĐỊA ĐIỂM / <span class="italic font-semibold text-slate-600">LOCATION:</span>'
+      );
+      setHtmlSafe(
+        'lbl-engineer',
+        mode === 'vi' ? 'KỸ SƯ HIỆN TRƯỜNG:' : mode === 'en' ? 'FIELD ENGINEER:' : 'KỸ SƯ HIỆN TRƯỜNG:<br/><span class="italic font-normal text-[10px] text-slate-600">Field Engineer</span>'
+      );
+      setHtmlSafe(
+        'lbl-weather',
+        mode === 'vi' ? 'THỜI TIẾT & THIẾT BỊ:' : mode === 'en' ? 'WEATHER & EQUIPMENT:' : 'THỜI TIẾT & THIẾT BỊ:<br/><span class="italic font-normal text-[10px] text-slate-600">Weather & Equipment</span>'
+      );
+
+      setTextSafe('render-project-vi', reportState.projectVi);
+      setTextSafe('render-project-en', reportState.projectEn);
+      toggleHiddenSafe('render-project-vi', !showVi);
+      toggleHiddenSafe('render-project-en', !showEn);
+
+      setTextSafe('render-location-vi', reportState.locationVi);
+      setTextSafe('render-location-en', reportState.locationEn);
+      toggleHiddenSafe('render-location-vi', !showVi);
+      toggleHiddenSafe('render-location-en', !showEn);
+
+      const displayEng = (reportState.sig1Name || reportState.engineer || '').trim();
+      setTextSafe('render-engineer', displayEng);
+      setTextSafe('render-weather', reportState.weather);
+
+      // Logo Trái & Tên Công Ty
+      const leftLogoEl = document.getElementById('render-left-logo');
+      if (leftLogoEl) {
+        leftLogoEl.innerHTML = reportState.leftLogoImg
+          ? `<img src="${reportState.leftLogoImg}" alt="Logo công ty" class="max-h-14 max-w-full object-contain"/>`
+          : DEFAULT_LEFT_LOGO_SVG;
+      }
+      setTextSafe('render-left-org-vi', reportState.leftOrgVi);
+      setTextSafe('render-left-org-en', reportState.leftOrgEn);
+      toggleHiddenSafe('render-left-org-vi', !showVi);
+      toggleHiddenSafe('render-left-org-en', !showEn);
+
+      // Tiêu đề mục I theo loại báo cáo
+      setHtmlSafe(
+        'lbl-sec1-title',
+        mode === 'vi'
+          ? preset.sec1Vi
+          : mode === 'en'
+          ? `I. ${preset.sec1En}`
+          : `${preset.sec1Vi} <span class="font-normal italic text-blue-200">/ ${preset.sec1En}</span>`
+      );
+
+      renderBoreholeTable();
+
+      // Công việc tiếp theo
+      setHtmlSafe(
+        'lbl-sec2-title',
+        mode === 'vi'
+          ? 'II. CÔNG VIỆC TIẾP THEO & GHI CHÚ HIỆN TRƯỜNG'
+          : mode === 'en'
+          ? 'II. NEXT DAY PLAN & SITE REMARKS'
+          : 'II. CÔNG VIỆC TIẾP THEO & GHI CHÚ HIỆN TRƯỜNG <span class="italic font-normal text-slate-600">/ NEXT DAY PLAN & SITE REMARKS</span>'
+      );
+
+      toggleHiddenSafe('row-next-vi', !showVi);
+      toggleHiddenSafe('row-next-en', !showEn);
+      toggleHiddenSafe('prefix-next-vi', mode !== 'bi');
+      toggleHiddenSafe('prefix-next-en', mode !== 'bi');
+      setTextSafe('render-next-vi', reportState.nextWorkVi);
+      setTextSafe('render-next-en', reportState.nextWorkEn);
+
+      // Mặt bằng bố trí điểm (Trang 2)
+      setTextSafe('lbl-sec3-title-vi', mode === 'en' ? `III. ${preset.sec3En.toUpperCase()}` : preset.sec3Vi);
+      setTextSafe('lbl-sec3-title-en', preset.sec3En);
+      toggleHiddenSafe('lbl-sec3-title-en', mode !== 'bi');
+
+      setTextSafe('lbl-p2-date', mode === 'vi' ? 'Ngày:' : mode === 'en' ? 'Date:' : 'Ngày / Date:');
+      setTextSafe('lbl-p2-no', mode === 'vi' ? 'Số BB:' : mode === 'en' ? 'Report No.:' : 'Số BB / No.:');
+      setHtmlSafe(
+        'lbl-map-banner',
+        mode === 'vi'
+          ? preset.mapBannerVi
+          : mode === 'en'
+          ? preset.mapBannerEn
+          : `${preset.mapBannerVi} / <span class="italic font-normal text-blue-200">${preset.mapBannerEn}</span>`
+      );
+
+      const mapContainer = document.getElementById('render-map-container');
+      if (mapContainer) {
+        mapContainer.style.height = `${reportState.mapHeight}mm`;
+        mapContainer.innerHTML = reportState.mapImage
+          ? `<img src="${reportState.mapImage}" alt="Mặt bằng khảo sát" class="w-full h-full object-contain"/>`
+          : DEFAULT_SITE_MAP_SVG;
+      }
+
+      setTextSafe('render-map-caption-vi', reportState.mapCaptionVi);
+      setTextSafe('render-map-caption-en', reportState.mapCaptionEn);
+      toggleHiddenSafe('render-map-caption-vi', !showVi);
+      toggleHiddenSafe('render-map-caption-en', !showEn);
+      toggleHiddenSafe('render-map-caption-sep', mode !== 'bi');
+
+      // Chữ ký Người thực hiện
+      setTextSafe('render-sig1-date-vi', reportState.sig1DateVi);
+      setTextSafe('render-sig1-date-en', reportState.sig1DateEn);
+      setTextSafe('render-sig1-role-vi', reportState.sig1RoleVi);
+      setTextSafe('render-sig1-role-en', reportState.sig1RoleEn);
+
+      toggleHiddenSafe('render-sig1-date-vi', !showVi);
+      toggleHiddenSafe('render-sig1-date-en', !showEn);
+      toggleHiddenSafe('render-sig1-role-vi', !showVi);
+      toggleHiddenSafe('render-sig1-role-en', !showEn);
+
+      setTextSafe('render-sig1-name', displayEng);
+      const sig1ImgEl = document.getElementById('render-sig1-img');
+      if (sig1ImgEl) {
+        if (reportState.sig1Img) {
+          sig1ImgEl.src = reportState.sig1Img;
+          sig1ImgEl.classList.remove('hidden');
+          sig1ImgEl.classList.toggle('sig-multiply', reportState.sig1Blend);
+        } else {
+          sig1ImgEl.classList.add('hidden');
+        }
+      }
+
+      // Chân trang 1 & 2
+      setHtmlSafe(
+        'footer-p1',
+        mode === 'vi'
+          ? '<span>Báo cáo ngày khảo sát địa chất</span><span>Trang 1 / 2</span>'
+          : mode === 'en'
+          ? '<span>Geotechnical Investigation Daily Report</span><span>Page 1 of 2</span>'
+          : '<span>Báo cáo ngày khảo sát địa chất / Geotechnical Daily Report</span><span>Trang 1 / 2 — Page 1 of 2</span>'
+      );
+      setHtmlSafe(
+        'footer-p2',
+        mode === 'vi'
+          ? '<span>Báo cáo ngày khảo sát địa chất</span><span>Trang 2 / 2</span>'
+          : mode === 'en'
+          ? '<span>Geotechnical Investigation Daily Report</span><span>Page 2 of 2</span>'
+          : '<span>Báo cáo ngày khảo sát địa chất / Geotechnical Daily Report</span><span>Trang 2 / 2 — Page 2 of 2</span>'
+      );
+    }
+
+    function renderBoreholeTable() {
+      const mode = reportState.langMode || 'bi';
+      const preset = getPreset();
+      const thead = document.getElementById('render-borehole-thead');
+      const tbody = document.getElementById('render-borehole-tbody');
+      const tfoot = document.getElementById('render-borehole-tfoot');
+      if (!thead || !tbody || !tfoot) return;
+
+      const isVi = mode === 'vi';
+      const isEn = mode === 'en';
+
+      thead.innerHTML = `
+        <tr>
+          <th rowspan="2" class="w-8">${isVi ? 'STT' : isEn ? 'No.' : 'STT<br/><span class="italic font-normal text-[9.5px] text-blue-200">No.</span>'}</th>
+          <th rowspan="2" class="w-16">${isVi ? preset.pointColVi : isEn ? preset.pointColEn : `${preset.pointColVi}<br/><span class="italic font-normal text-[9.5px] text-blue-200">${preset.pointColEn}</span>`}</th>
+          <th colspan="2">${isVi ? 'Tọa độ VN-2000' : isEn ? 'Coordinates (VN-2000)' : 'Tọa độ VN-2000 / <span class="italic font-normal text-[9.5px] text-blue-200">Coordinates</span>'}</th>
+          <th rowspan="2" class="w-14">${isVi ? 'Cao độ Z (m)' : isEn ? 'Elev. Z (m)' : 'Cao độ Z<br/><span class="italic font-normal text-[9.5px] text-blue-200">Elev. (m)</span>'}</th>
+          <th rowspan="2" class="w-11">${isVi ? 'ĐVT' : isEn ? 'Unit' : 'ĐVT<br/><span class="italic font-normal text-[9.5px] text-blue-200">Unit</span>'}</th>
+          <th rowspan="2" class="w-16">${isVi ? preset.contractColVi : isEn ? preset.contractColEn : `${preset.contractColVi}<br/><span class="italic font-normal text-[9.5px] text-blue-200">${preset.contractColEn}</span>`}</th>
+          <th rowspan="2" class="w-16">${isVi ? preset.doneColVi : isEn ? preset.doneColEn : `${preset.doneColVi}<br/><span class="italic font-normal text-[9.5px] text-blue-200">${preset.doneColEn}</span>`}</th>
+          <th rowspan="2" class="w-16">${isVi ? 'KL Phát sinh' : isEn ? 'Add. Qty' : 'KL Phát sinh<br/><span class="italic font-normal text-[9.5px] text-blue-200">Add. Qty</span>'}</th>
+          <th rowspan="2" class="w-20">${isVi ? 'Ngày bắt đầu' : isEn ? 'Start Date' : 'Ngày bắt đầu<br/><span class="italic font-normal text-[9.5px] text-blue-200">Start Date</span>'}</th>
+          <th rowspan="2" class="w-20">${isVi ? 'Ngày kết thúc' : isEn ? 'End Date' : 'Ngày kết thúc<br/><span class="italic font-normal text-[9.5px] text-blue-200">End Date</span>'}</th>
+          <th rowspan="2" class="w-16">${isVi ? 'Tỉ lệ HT' : isEn ? 'Progress' : 'Tỉ lệ HT<br/><span class="italic font-normal text-[9.5px] text-blue-200">Progress</span>'}</th>
+        </tr>
+        <tr>
+          <th class="w-20">${isVi ? 'X' : isEn ? 'X (Northing)' : 'X (Northing)'}</th>
+          <th class="w-20">${isVi ? 'Y' : isEn ? 'Y (Easting)' : 'Y (Easting)'}</th>
+        </tr>
+      `;
+
+      let totalContract = 0;
+      let totalExtra = 0;
+      let totalDone = 0;
+      let completedCount = 0;
+      const unitsSet = new Set();
+
+      tbody.innerHTML = reportState.boreholes.map((bh, idx) => {
+        const contract = parseFloat(bh.contract) || 0;
+        const done = parseFloat(bh.done) || 0;
+        const extra = Math.max(0, done - contract);
+        const pct = contract > 0 ? (done / contract) * 100 : 0;
+        const unitStr = (bh.unit || preset.defaultUnit || 'm').trim();
+        unitsSet.add(unitStr);
+
+        totalContract += contract;
+        totalExtra += extra;
+        totalDone += done;
+        if (pct >= 99.9) completedCount++;
+
+        let badgeClass = 'text-slate-400';
+        if (pct >= 99.9) badgeClass = 'text-emerald-700 font-bold bg-emerald-50';
+        else if (pct > 0) badgeClass = 'text-amber-700 font-bold bg-amber-50';
+
+        return `
+          <tr>
+            <td class="text-center font-medium">${idx + 1}</td>
+            <td class="text-center font-bold text-[#0f294a]">${escapeHtml(bh.name)}</td>
+            <td class="text-right">${escapeHtml(bh.x)}</td>
+            <td class="text-right">${escapeHtml(bh.y)}</td>
+            <td class="text-right">${escapeHtml(bh.z)}</td>
+            <td class="text-center">${escapeHtml(unitStr)}</td>
+            <td class="text-right">${contract.toFixed(1)}</td>
+            <td class="text-right font-semibold ${done > 0 ? 'text-blue-900 bg-blue-50/40' : 'text-slate-400'}">${done > 0 ? done.toFixed(1) : '-'}</td>
+            <td class="text-right ${extra > 0 ? 'text-rose-700 font-semibold' : ''}">${extra.toFixed(1)}</td>
+            <td class="text-center">${escapeHtml(bh.start || '-')}</td>
+            <td class="text-center">${escapeHtml(bh.end || '-')}</td>
+            <td class="text-right ${badgeClass}">${done > 0 ? pct.toFixed(1) + '%' : '-'}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const grandPct = totalContract > 0 ? (totalDone / totalContract) * 100 : 0;
+      const singleUnit = unitsSet.size === 1 ? Array.from(unitsSet)[0] : '';
+
+      setTextSafe(
+        'render-summary-badge',
+        mode === 'en'
+          ? `Completed: ${completedCount}/${reportState.boreholes.length} ${preset.countNounEn} (${grandPct.toFixed(1)}%)`
+          : `Hoàn thành: ${completedCount}/${reportState.boreholes.length} ${preset.countNounVi} (${grandPct.toFixed(1)}%)`
+      );
+
+      tfoot.innerHTML = `
+        <tr>
+          <td colspan="6" class="text-right uppercase tracking-wide pr-2">
+            ${isEn ? 'TOTAL (' : 'TỔNG CỘNG / '}<span class="italic font-semibold">${reportState.boreholes.length} ${isEn ? preset.totalNounEn + '):' : preset.totalNounEn + '):'}</span>
+          </td>
+          <td class="text-right">${totalContract.toFixed(1)}</td>
+          <td class="text-right text-blue-950 bg-blue-100/60">${totalDone.toFixed(1)}</td>
+          <td class="text-right">${totalExtra.toFixed(1)}</td>
+          <td colspan="2" class="text-center text-[10px] font-normal italic text-slate-600">
+            ${isEn ? 'Total Design:' : 'Tổng thiết kế:'} ${(totalContract + totalExtra).toFixed(1)} ${escapeHtml(singleUnit)}
+          </td>
+          <td class="text-right text-emerald-800">${grandPct.toFixed(1)}%</td>
+        </tr>
+      `;
+    }
+
+    // =========================================================================
+    // 5. DÁN EXCEL, DI CHUYỂN ĐIỂM & BẢNG NHẬP LIỆU RỘNG RÃI KHÔNG THANH TRƯỢT
+    // =========================================================================
+    function toggleExcelPasteBox() {
+      const box = document.getElementById('excel-paste-box');
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) {
+        document.getElementById('excel-paste-input').focus();
+      }
+    }
+
+    function applyExcelPaste(overwrite = false) {
+      const raw = (document.getElementById('excel-paste-input').value || '').trim();
+      if (!raw) {
+        showToast('Vui lòng dán dữ liệu từ Excel trước');
+        return;
+      }
+
+      const preset = getPreset();
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const parsedRows = [];
+
+      lines.forEach((line, idx) => {
+        let cols = line.includes('\t') ? line.split('\t') : line.split(/[;,]/);
+        cols = cols.map(c => c.trim());
+
+        const firstLower = (cols[0] || '').toLowerCase();
+        if (idx === 0 && (firstLower === 'stt' || firstLower === 'no' || firstLower === 'hố khoan' || firstLower === 'borehole' || firstLower === 'điểm' || firstLower === 'ký hiệu')) {
+          return;
+        }
+
+        let offset = 0;
+        if (/^\d+$/.test(cols[0]) && cols.length > 2 && /[a-zA-Z]/.test(cols[1] || '')) {
+          offset = 1;
+        }
+
+        const name = cols[offset] || `${preset.prefix}${parsedRows.length + 1}`;
+        const x = cols[offset + 1] || '0.00';
+        const y = cols[offset + 2] || '0.00';
+        const z = cols[offset + 3] || '0.00';
+        const contract = parseFloat((cols[offset + 4] || '0').replace(',', '.')) || 0;
+        const start = cols[offset + 5] || '';
+        const end = cols[offset + 6] || '';
+        const done = parseFloat((cols[offset + 7] || '0').replace(',', '.')) || 0;
+        const extra = Math.max(0, done - contract);
+
+        parsedRows.push({
+          id: Date.now() + idx,
+          name,
+          x,
+          y,
+          z,
+          unit: preset.defaultUnit,
+          contract,
+          extra,
+          start,
+          end,
+          done
+        });
+      });
+
+      if (parsedRows.length === 0) {
+        showToast('Không nhận diện được dòng dữ liệu nào');
+        return;
+      }
+
+      pushUndoSnapshot(overwrite ? 'Ghi đè danh sách điểm từ Excel' : 'Dán thêm điểm từ Excel');
+      if (overwrite) {
+        reportState.boreholes = parsedRows;
+      } else {
+        reportState.boreholes = [...reportState.boreholes, ...parsedRows];
+      }
+
+      document.getElementById('excel-paste-input').value = '';
+      document.getElementById('excel-paste-box').classList.add('hidden');
+      saveState(true);
+      renderBoreholeEditors();
+      renderPreview();
+      showToast(`Đã cập nhật ${parsedRows.length} điểm từ Excel`);
+    }
+
+    function moveBorehole(idx, direction) {
+      const targetIdx = idx + direction;
+      if (targetIdx < 0 || targetIdx >= reportState.boreholes.length) return;
+      pushUndoSnapshot(`Di chuyển điểm ${reportState.boreholes[idx].name}`);
+      const list = reportState.boreholes;
+      const temp = list[idx];
+      list[idx] = list[targetIdx];
+      list[targetIdx] = temp;
+      saveState();
+      renderBoreholeEditors();
+      renderPreview();
+    }
+
+    function renderBoreholeEditors() {
+      const container = document.getElementById('borehole-editor-list');
+      const preset = getPreset();
+
+      document.getElementById('tab-btn-boreholes').innerHTML =
+        `<i class="fa-solid fa-table-list block text-sm mb-0.5"></i>${preset.tabLabel} (${reportState.boreholes.length})`;
+
+      setTextSafe('editor-table-heading', `Bảng nhập tọa độ & tiến độ (${preset.tabLabel})`);
+      setTextSafe('btn-add-point', `+ Thêm ${preset.prefix}`);
+
+      const rowsHtml = reportState.boreholes.map((bh, idx) => {
+        const contract = parseFloat(bh.contract) || 0;
+        const done = parseFloat(bh.done) || 0;
+        const autoExtra = Math.max(0, done - contract);
+        const isFirst = idx === 0;
+        const isLast = idx === reportState.boreholes.length - 1;
+        const unitVal = bh.unit || preset.defaultUnit || 'm';
+
+        return `
+          <tr class="hover:bg-blue-50/50 border-b border-slate-200 text-xs">
+            <td class="px-1.5 py-1.5 text-center font-semibold text-slate-500">${idx + 1}</td>
+            <td class="px-1.5 py-1.5">
+              <input type="text" value="${escapeHtml(bh.name)}" oninput="updateBorehole(${idx}, 'name', this.value)"
+                class="w-full min-w-[54px] px-1.5 py-1 font-bold text-blue-900 bg-white border border-slate-300 rounded-md uppercase text-center focus:ring-2 focus:ring-blue-500 outline-none" />
+            </td>
+            <td class="px-1.5 py-1.5">
+              <input type="text" value="${escapeHtml(bh.x)}" oninput="updateBorehole(${idx}, 'x', this.value)"
+                class="w-full min-w-[92px] px-2 py-1 bg-white border border-slate-300 rounded-md tabular-nums focus:ring-2 focus:ring-blue-500 outline-none" />
+            </td>
+            <td class="px-1.5 py-1.5">
+              <input type="text" value="${escapeHtml(bh.y)}" oninput="updateBorehole(${idx}, 'y', this.value)"
+                class="w-full min-w-[86px] px-2 py-1 bg-white border border-slate-300 rounded-md tabular-nums focus:ring-2 focus:ring-blue-500 outline-none" />
+            </td>
+            <td class="px-1.5 py-1.5">
+              <input type="text" value="${escapeHtml(bh.z)}" oninput="updateBorehole(${idx}, 'z', this.value)"
+                class="w-full min-w-[56px] px-1.5 py-1 bg-white border border-slate-300 rounded-md tabular-nums text-right focus:ring-2 focus:ring-blue-500 outline-none" />
+            </td>
+            <td class="px-1.5 py-1.5">
+              <input type="text" value="${escapeHtml(unitVal)}" oninput="updateBorehole(${idx}, 'unit', this.value)"
+                class="w-full min-w-[44px] px-1 py-1 bg-slate-50 border border-slate-300 rounded-md text-center focus:ring-2 focus:ring-blue-500 outline-none" />
+            </td>
+            <td class="px-1.5 py-1.5">
+              <input type="number" step="0.1" value="${bh.contract}" oninput="updateBorehole(${idx}, 'contract', this.value)"
+                class="w-full min-w-[58px] px-1.5 py-1 bg-white border border-slate-300 rounded-md tabular-nums text-right focus:ring-2 focus:ring-blue-500 outline-none" />
+            </td>
+            <td class="px-1.5 py-1.5">
+              <input type="number" step="0.1" value="${bh.done}" oninput="updateBorehole(${idx}, 'done', this.value)"
+                class="w-full min-w-[58px] px-1.5 py-1 bg-blue-50 border border-blue-300 rounded-md tabular-nums font-bold text-blue-900 text-right focus:ring-2 focus:ring-blue-500 outline-none" />
+            </td>
+            <td class="px-1.5 py-1.5 text-right tabular-nums font-semibold ${autoExtra > 0 ? 'text-rose-700' : 'text-slate-400'}" id="bh-extra-disp-${idx}">
+              ${autoExtra.toFixed(1)}
+            </td>
+            <td class="px-1.5 py-1.5">
+              <input type="text" placeholder="DD/MM/YYYY" value="${escapeHtml(bh.start)}" oninput="updateBorehole(${idx}, 'start', this.value)"
+                class="w-full min-w-[78px] px-1.5 py-1 bg-white border border-slate-300 rounded-md text-center tabular-nums focus:ring-2 focus:ring-blue-500 outline-none" />
+            </td>
+            <td class="px-1.5 py-1.5">
+              <input type="text" placeholder="DD/MM/YYYY" value="${escapeHtml(bh.end)}" oninput="updateBorehole(${idx}, 'end', this.value)"
+                class="w-full min-w-[78px] px-1.5 py-1 bg-white border border-slate-300 rounded-md text-center tabular-nums focus:ring-2 focus:ring-blue-500 outline-none" />
+            </td>
+            <td class="px-1.5 py-1.5 whitespace-nowrap text-center">
+              <button onclick="moveBorehole(${idx}, -1)" ${isFirst ? 'disabled' : ''} title="Chuyển lên"
+                class="p-1 text-slate-600 hover:text-blue-600 disabled:opacity-25">
+                <i class="fa-solid fa-arrow-up"></i>
+              </button>
+              <button onclick="moveBorehole(${idx}, 1)" ${isLast ? 'disabled' : ''} title="Chuyển xuống"
+                class="p-1 text-slate-600 hover:text-blue-600 disabled:opacity-25">
+                <i class="fa-solid fa-arrow-down"></i>
+              </button>
+              <button onclick="removeBorehole(${idx})" title="Xóa điểm này"
+                class="p-1 text-slate-400 hover:text-rose-600">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <table class="w-full border-collapse text-left table-auto">
+          <thead class="bg-slate-800 text-white text-[10.5px] uppercase sticky top-0 z-10">
+            <tr>
+              <th class="px-1.5 py-2 text-center w-8">#</th>
+              <th class="px-1.5 py-2 text-center">Ký hiệu</th>
+              <th class="px-2 py-2">Tọa độ X</th>
+              <th class="px-2 py-2">Tọa độ Y</th>
+              <th class="px-1.5 py-2 text-right">Cao độ Z</th>
+              <th class="px-1.5 py-2 text-center">ĐVT</th>
+              <th class="px-1.5 py-2 text-right">KL HĐ</th>
+              <th class="px-1.5 py-2 text-right">KL Làm</th>
+              <th class="px-1.5 py-2 text-right">PS</th>
+              <th class="px-1.5 py-2 text-center">Ngày BĐ</th>
+              <th class="px-1.5 py-2 text-center">Ngày KT</th>
+              <th class="px-1.5 py-2 text-center">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      `;
+    }
+
+    function updateBorehole(idx, field, val) {
+      reportState.boreholes[idx][field] = val;
+      const contract = parseFloat(reportState.boreholes[idx].contract) || 0;
+      const done = parseFloat(reportState.boreholes[idx].done) || 0;
+      const autoExtra = Math.max(0, done - contract);
+      reportState.boreholes[idx].extra = autoExtra;
+
+      const disp = document.getElementById(`bh-extra-disp-${idx}`);
+      if (disp) {
+        disp.textContent = autoExtra.toFixed(1);
+        disp.className = `px-1.5 py-1.5 text-right tabular-nums font-semibold ${autoExtra > 0 ? 'text-rose-700' : 'text-slate-400'}`;
+      }
+
+      saveState();
+      renderPreview();
+    }
+
+    function addBorehole() {
+      const preset = getPreset();
+      pushUndoSnapshot(`Thêm điểm ${preset.prefix} mới`);
+      const nextNum = reportState.boreholes.length + 1;
+      const defaultContract = preset.key === 'plt' ? 1.0 : 20.0;
+      reportState.boreholes.push({
+        id: Date.now(),
+        name: `${preset.prefix}${nextNum}`,
+        x: '1209800.00',
+        y: '463900.00',
+        z: '42.00',
+        unit: preset.defaultUnit,
+        contract: defaultContract,
+        extra: 0.0,
+        start: '',
+        end: '',
+        done: 0.0
+      });
+      saveState();
+      renderBoreholeEditors();
+      renderPreview();
+      showToast(`Đã thêm điểm ${preset.prefix}${nextNum}`);
+    }
+
+    function removeBorehole(idx) {
+      if (reportState.boreholes.length <= 1) {
+        showToast('Cần giữ lại ít nhất 1 điểm khảo sát trong bảng');
+        return;
+      }
+      const removedName = reportState.boreholes[idx].name;
+      pushUndoSnapshot(`Xóa điểm ${removedName}`);
+      reportState.boreholes.splice(idx, 1);
+      saveState();
+      renderBoreholeEditors();
+      renderPreview();
+      showToast(`Đã xóa ${removedName} — bấm Hoàn tác nếu cần`);
+    }
+
+    // =========================================================================
+    // 6. XỬ LÝ UPLOAD HÌNH ẢNH, LOGO, MẶT BẰNG & CHỮ KÝ
+    // =========================================================================
+    function handleImageUpload(event, targetKey) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        reportState[targetKey] = e.target.result;
+        saveState(true);
+        renderPreview();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function resetLogo(side) {
+      reportState.leftLogoImg = null;
+      saveState(true);
+      renderPreview();
+    }
+
+    function resetMapImage() {
+      reportState.mapImage = null;
+      saveState(true);
+      renderPreview();
+    }
+
+    function clearSignature(num) {
+      reportState.sig1Img = null;
+      saveState();
+      renderPreview();
+    }
+
+    // =========================================================================
+    // 7. BẢNG VẼ CHỮ KÝ TRỰC TIẾP (CANVAS SIGNATURE PAD)
+    // =========================================================================
+    let activeSignTarget = 1;
+    let isDrawing = false;
+    let penColor = '#1d4ed8';
+    const signCanvas = document.getElementById('sign-canvas');
+    const signCtx = signCanvas.getContext('2d');
+
+    function openSignPad(targetNum) {
+      activeSignTarget = targetNum;
+      document.getElementById('sign-modal-title').textContent = `Ký tên: ${reportState.sig1Name}`;
+      clearSignCanvas();
+      const modal = document.getElementById('sign-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSignPad() {
+      const modal = document.getElementById('sign-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function setPenColor(color) {
+      penColor = color;
+    }
+
+    function clearSignCanvas() {
+      signCtx.clearRect(0, 0, signCanvas.width, signCanvas.height);
+    }
+
+    function getCanvasCoords(e) {
+      const rect = signCanvas.getBoundingClientRect();
+      const scaleX = signCanvas.width / rect.width;
+      const scaleY = signCanvas.height / rect.height;
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: (clientX - rect.left) * scaleX,
+        y: (clientY - rect.top) * scaleY
+      };
+    }
+
+    signCanvas.addEventListener('mousedown', (e) => {
+      isDrawing = true;
+      const pos = getCanvasCoords(e);
+      signCtx.beginPath();
+      signCtx.moveTo(pos.x, pos.y);
+    });
+
+    signCanvas.addEventListener('mousemove', (e) => {
+      if (!isDrawing) return;
+      const pos = getCanvasCoords(e);
+      signCtx.strokeStyle = penColor;
+      signCtx.lineWidth = 3;
+      signCtx.lineCap = 'round';
+      signCtx.lineJoin = 'round';
+      signCtx.lineTo(pos.x, pos.y);
+      signCtx.stroke();
+    });
+
+    window.addEventListener('mouseup', () => { isDrawing = false; });
+
+    signCanvas.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      isDrawing = true;
+      const pos = getCanvasCoords(e);
+      signCtx.beginPath();
+      signCtx.moveTo(pos.x, pos.y);
+    }, { passive: false });
+
+    signCanvas.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      if (!isDrawing) return;
+      const pos = getCanvasCoords(e);
+      signCtx.strokeStyle = penColor;
+      signCtx.lineWidth = 3;
+      signCtx.lineCap = 'round';
+      signCtx.lineJoin = 'round';
+      signCtx.lineTo(pos.x, pos.y);
+      signCtx.stroke();
+    }, { passive: false });
+
+    signCanvas.addEventListener('touchend', () => { isDrawing = false; });
+
+    function saveSignCanvas() {
+      const dataUrl = signCanvas.toDataURL('image/png');
+      reportState.sig1Img = dataUrl;
+      reportState.sig1Blend = false;
+      document.getElementById('chk-sig1-blend').checked = false;
+      saveState(true);
+      renderPreview();
+      closeSignPad();
+    }
+
+    // =========================================================================
+    // 8. TIỆN ÍCH CHUYỂN TAB (TỰ KÉO RỘNG KHUNG NHẬP TỌA ĐỘ), CHÈN MẪU CÂU, JSON & IN PDF
+    // =========================================================================
+    function switchEditorTab(tabName) {
+      currentEditorTab = tabName;
+      document.querySelectorAll('.editor-tab-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.editor-tab-btn').forEach(btn => {
+        btn.classList.remove('border-blue-600', 'text-blue-700', 'bg-white');
+        btn.classList.add('border-transparent', 'text-slate-600');
+      });
+      const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+      activeBtn.classList.add('border-blue-600', 'text-blue-700', 'bg-white');
+      activeBtn.classList.remove('border-transparent', 'text-slate-600');
+
+      // Tự động kéo rộng khung nhập liệu khi mở tab tọa độ điểm khảo sát để hiển thị trọn vẹn các cột không cần thanh trượt ngang
+      const editorPanel = document.getElementById('editor-panel');
+      if (editorPanel) {
+        if (tabName === 'boreholes') {
+          editorPanel.classList.remove('lg:w-[460px]', 'xl:w-[500px]');
+          editorPanel.classList.add('lg:w-[860px]', 'xl:w-[940px]');
+        } else {
+          editorPanel.classList.remove('lg:w-[860px]', 'xl:w-[940px]');
+          editorPanel.classList.add('lg:w-[460px]', 'xl:w-[500px]');
+        }
+      }
+    }
+
+    function switchMobileView(mode) {
+      const editor = document.getElementById('editor-panel');
+      const preview = document.getElementById('preview-wrapper');
+      const btnEdit = document.getElementById('btn-mobile-edit');
+      const btnPrev = document.getElementById('btn-mobile-preview');
+
+      if (mode === 'edit') {
+        editor.classList.remove('hidden');
+        preview.classList.add('hidden');
+        btnEdit.classList.add('bg-blue-600', 'text-white');
+        btnPrev.classList.remove('bg-blue-600', 'text-white');
+        btnPrev.classList.add('text-slate-300');
+      } else {
+        editor.classList.add('hidden');
+        preview.classList.remove('hidden');
+        btnPrev.classList.add('bg-blue-600', 'text-white');
+        btnEdit.classList.remove('bg-blue-600', 'text-white');
+        btnEdit.classList.add('text-slate-300');
+      }
+    }
+
+    function insertPhrasePreset(key) {
+      const presets = {
+        drill_move: {
+          vi: 'Tiếp tục khoan hoàn thiện hố khoan hiện tại và di chuyển máy khoan sang vị trí hố khoan tiếp theo.',
+          en: 'Continue completing the current borehole and mobilize the drilling rig to the next borehole location.'
+        },
+        spt_sample: {
+          vi: 'Thực hiện thí nghiệm xuyên tiêu chuẩn (SPT) mỗi 2.0m và lấy mẫu đất nguyên dạng đưa về phòng thí nghiệm.',
+          en: 'Conduct Standard Penetration Tests (SPT) at 2.0m intervals and collect undisturbed soil samples for laboratory testing.'
+        },
+        cpt_next: {
+          vi: 'Tiếp tục thí nghiệm xuyên tĩnh (CPT/CPTu) sang vị trí kế tiếp và đo tiêu tán áp lực nước lỗ rỗng theo quy trình.',
+          en: 'Continue Cone Penetration Testing (CPT/CPTu) at the next location and conduct pore pressure dissipation tests per specification.'
+        },
+        plt_load: {
+          vi: 'Tiếp tục gia tải từng cấp và theo dõi ổn định độ lún bàn nén tĩnh đất nền (PLT); chuẩn bị di chuyển hệ đối trọng sang điểm tiếp theo.',
+          en: 'Continue incremental loading and monitor settlement stabilization for Plate Load Test (PLT); prepare kentledge relocation to the next point.'
+        },
+        well_install: {
+          vi: 'Hạ ống lọc PVC, đổ sỏi chèn, làm nút sét cách nước bentonite, bơm súc rửa giếng và đo mực nước ngầm định kỳ.',
+          en: 'Install slotted PVC screen, gravel pack, bentonite seal, develop well by pumping, and record periodic groundwater levels.'
+        },
+        complete_all: {
+          vi: 'Hoàn thành toàn bộ công tác khảo sát hiện trường theo đúng đề cương được duyệt; thu dọn mặt bằng và vận chuyển mẫu về phòng LAS.',
+          en: 'Completed all field geotechnical investigation works in accordance with the approved scope; cleared site and transported samples to LAS laboratory.'
+        }
+      };
+      if (!presets[key]) return;
+      reportState.nextWorkVi = presets[key].vi;
+      reportState.nextWorkEn = presets[key].en;
+      document.getElementById('inp-next-vi').value = presets[key].vi;
+      document.getElementById('inp-next-en').value = presets[key].en;
+      saveState(true);
+      renderPreview();
+    }
+
+    function exportJSON() {
+      const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(reportState, null, 2));
+      const a = document.createElement('a');
+      a.setAttribute('href', dataStr);
+      a.setAttribute('download', `BaoCaoDiaChat_${reportState.reportNo}_${reportState.reportDate.replace(/\//g, '-')}.json`);
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast('Đã tải xuống file dữ liệu JSON');
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          reportState = { ...structuredClone(INITIAL_STATE), ...parsed };
+          saveState();
+          initApp();
+          showToast('Đã nạp dữ liệu báo cáo thành công');
+        } catch (err) {
+          showToast('File JSON không hợp lệ!');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetToSample() {
+      pushUndoSnapshot('Khôi phục dữ liệu mẫu');
+      reportState = structuredClone(INITIAL_STATE);
+      localStorage.removeItem(STORAGE_KEY);
+      initApp();
+      showToast('Đã khôi phục dữ liệu mẫu ban đầu');
+    }
+
+    // Xuất từng tờ A4 thành một trang PDF riêng.
+    // Cách xuất từng .a4-sheet tránh lỗi chỉ lấy trang 1 khi dùng window.print().
+    async function exportSheetsToPdf(sheetElements, fileName = 'Bao_cao_khao_sat_dia_chat.pdf') {
+      if (!sheetElements || !sheetElements.length) {
+        showToast('Không tìm thấy trang báo cáo để xuất PDF');
+        return;
+      }
+
+      if (!window.html2canvas || !window.jspdf?.jsPDF) {
+        showToast('Không tải được thư viện PDF. Vui lòng kiểm tra kết nối Internet và tải lại trang.');
+        return;
+      }
+
+      const pdfButton = document.querySelector('button[onclick="printReport()"]');
+      const originalButtonHtml = pdfButton ? pdfButton.innerHTML : '';
+      if (pdfButton) {
+        pdfButton.disabled = true;
+        pdfButton.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Đang tạo PDF...</span>';
+      }
+
+      const staging = document.createElement('div');
+      staging.id = 'pdf-export-staging';
+      staging.style.cssText = [
+        'position:fixed',
+        'left:-20000px',
+        'top:0',
+        'z-index:-1',
+        'background:#ffffff',
+        'pointer-events:none',
+        'overflow:visible'
+      ].join(';');
+      document.body.appendChild(staging);
+
+      try {
+        if (document.fonts?.ready) await document.fonts.ready;
+
+        const { jsPDF } = window.jspdf;
+        let pdf = null;
+
+        for (let i = 0; i < sheetElements.length; i++) {
+          const source = sheetElements[i];
+          if (!source) continue;
+
+          const isLandscape = source.classList.contains('landscape');
+          const pageWidthMm = isLandscape ? 297 : 210;
+          const pageHeightMm = isLandscape ? 210 : 297;
+
+          const clone = source.cloneNode(true);
+          clone.removeAttribute('id');
+          clone.style.setProperty('display', 'flex', 'important');
+          clone.style.setProperty('box-sizing', 'border-box', 'important');
+          clone.style.setProperty('width', `${pageWidthMm}mm`, 'important');
+          clone.style.setProperty('min-width', `${pageWidthMm}mm`, 'important');
+          clone.style.setProperty('height', 'auto', 'important');
+          clone.style.setProperty('min-height', `${pageHeightMm}mm`, 'important');
+          clone.style.setProperty('max-height', 'none', 'important');
+          clone.style.setProperty('overflow', 'visible', 'important');
+          clone.style.setProperty('margin', '0', 'important');
+          clone.style.setProperty('box-shadow', 'none', 'important');
+          clone.style.setProperty('border', '0', 'important');
+          clone.style.setProperty('background', '#ffffff', 'important');
+          clone.style.setProperty('break-after', 'auto', 'important');
+          clone.style.setProperty('page-break-after', 'auto', 'important');
+
+          staging.style.width = `${pageWidthMm}mm`;
+          staging.appendChild(clone);
+
+          // Chờ ảnh trong trang (logo, sơ đồ, chữ ký) tải xong trước khi chụp.
+          const imgs = Array.from(clone.querySelectorAll('img'));
+          await Promise.all(imgs.map(img => {
+            if (img.complete) return Promise.resolve();
+            return new Promise(resolve => {
+              img.onload = resolve;
+              img.onerror = resolve;
+              setTimeout(resolve, 5000);
+            });
+          }));
+
+          const canvas = await html2canvas(clone, {
+            scale: 2,
+            useCORS: true,
+            allowTaint: false,
+            backgroundColor: '#ffffff',
+            logging: false,
+            windowWidth: document.documentElement.clientWidth,
+            scrollX: 0,
+            scrollY: 0
+          });
+
+          if (!canvas.width || !canvas.height) {
+            staging.removeChild(clone);
+            throw new Error(`Không thể dựng nội dung trang ${i + 1}`);
+          }
+
+          const orientation = isLandscape ? 'landscape' : 'portrait';
+          if (!pdf) {
+            pdf = new jsPDF({
+              orientation,
+              unit: 'mm',
+              format: 'a4',
+              compress: true
+            });
+          } else {
+            pdf.addPage('a4', orientation);
+          }
+
+          const pageWidth = pdf.internal.pageSize.getWidth();
+          const pageHeight = pdf.internal.pageSize.getHeight();
+          const ratio = Math.min(pageWidth / canvas.width, pageHeight / canvas.height);
+          const imageWidth = canvas.width * ratio;
+          const imageHeight = canvas.height * ratio;
+          const x = (pageWidth - imageWidth) / 2;
+          const y = (pageHeight - imageHeight) / 2;
+          const imageData = canvas.toDataURL('image/jpeg', 0.95);
+
+          pdf.addImage(imageData, 'JPEG', x, y, imageWidth, imageHeight, undefined, 'FAST');
+          staging.removeChild(clone);
+          canvas.width = 1;
+          canvas.height = 1;
+        }
+
+        if (!pdf) throw new Error('Không có trang hợp lệ để xuất PDF');
+        pdf.save(fileName);
+        showToast(`Đã xuất PDF thành công (${sheetElements.length} trang)`);
+      } catch (error) {
+        console.error('Lỗi xuất PDF:', error);
+        showToast('Xuất PDF chưa thành công. Vui lòng thử lại hoặc kiểm tra kết nối Internet.');
+      } finally {
+        staging.remove();
+        if (pdfButton) {
+          pdfButton.disabled = false;
+          pdfButton.innerHTML = originalButtonHtml;
+        }
+      }
+    }
+
+    function makeSafePdfName(value) {
+      const safe = String(value || 'Bao_cao_khao_sat_dia_chat')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[đĐ]/g, 'd')
+        .replace(/[^a-zA-Z0-9_-]+/g, '_')
+        .replace(/^_+|_+$/g, '');
+      return `${safe || 'Bao_cao_khao_sat_dia_chat'}.pdf`;
+    }
+
+    function printReport() {
+      const pages = [
+        document.getElementById('page-1'),
+        document.getElementById('page-2')
+      ].filter(Boolean);
+      const projectName = reportState.projectVi || reportState.projectEn || 'Bao_cao_ngay_khao_sat_dia_chat';
+      const reportNo = reportState.reportNo ? `_${reportState.reportNo}` : '';
+      exportSheetsToPdf(pages, makeSafePdfName(`${projectName}${reportNo}`));
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        const tag = (document.activeElement?.tagName || '').toLowerCase();
+        if (tag !== 'input' && tag !== 'textarea') {
+          e.preventDefault();
+          undoLastAction();
+        }
+      }
+    });
+
+    function initApp() {
+      syncInputsFromState();
+      renderBoreholeEditors();
+      renderPreview();
+    }
+
+
+    // =========================================================================
+    // 9. QUẢN LÝ ĐA DỰ ÁN, NHIỀU NGƯỜI DÙNG & BÁO CÁO NGÀY HÀNG LOẠT
+    // =========================================================================
+    const MULTI_STORAGE_KEY = 'geo_daily_reports_multi_v1';
+
+    function createDefaultProject(id, overrides = {}) {
+      const base = structuredClone(INITIAL_STATE);
+      return {
+        ...base,
+        ...overrides,
+        id,
+        updatedBy: overrides.updatedBy || reportState?.engineer || 'VŨ SỸ LƯƠNG',
+        updatedAt: overrides.updatedAt || new Date().toLocaleString('vi-VN'),
+        boreholes: overrides.boreholes
+          ? structuredClone(overrides.boreholes)
+          : structuredClone(SURVEY_PRESETS[overrides.surveyType || base.surveyType].sampleRows)
+      };
+    }
+
+    function loadMultiStore() {
+      try {
+        const raw = localStorage.getItem(MULTI_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.projects) && parsed.projects.length > 0) {
+            return parsed;
+          }
+        }
+      } catch (e) {
+        console.warn('Không thể đọc danh sách đa dự án:', e);
+      }
+
+      // Khởi tạo sẵn 2 dự án mẫu để thao tác thử nhiều dự án ngay
+      const p1 = createDefaultProject('proj-muine', {
+        projectVi: 'TRUNG TÂM HUẤN LUYỆN THỂ THAO QUỐC GIA - CƠ SỞ MŨI NÉ',
+        projectEn: 'NATIONAL SPORTS TRAINING CENTER - MUI NE CAMPUS',
+        locationVi: 'Đường Nguyễn Thông, Khu phố 1, Phường Phú Thủy, Tỉnh Lâm Đồng',
+        locationEn: 'Nguyen Thong St., Quarter 1, Phu Thuy Ward, Lam Dong Province',
+        reportNo: 'BCN-01',
+        reportDate: '30/11/2026',
+        engineer: 'VŨ SỸ LƯƠNG',
+        sig1Name: 'VŨ SỸ LƯƠNG',
+        updatedBy: 'VŨ SỸ LƯƠNG'
+      });
+
+      const p2 = createDefaultProject('proj-cpt-tower', {
+        surveyType: 'cpt',
+        titleVi: SURVEY_PRESETS.cpt.titleVi,
+        titleEn: SURVEY_PRESETS.cpt.titleEn,
+        projectVi: 'KHU ĐÔ THỊ & THƯƠNG MẠI VEN BIỂN PHAN THIẾT - LÔ A2',
+        projectEn: 'PHAN THIET COASTAL URBAN & COMMERCIAL ZONE - LOT A2',
+        locationVi: 'Phường Hưng Long, Thành phố Phan Thiết, Tỉnh Lâm Đồng',
+        locationEn: 'Hung Long Ward, Phan Thiet City, Lam Dong Province',
+        reportNo: 'BCN-CPT-02',
+        reportDate: '30/11/2026',
+        engineer: 'TRẦN MINH ĐỨC',
+        sig1Name: 'TRẦN MINH ĐỨC',
+        weather: SURVEY_PRESETS.cpt.weather,
+        nextWorkVi: SURVEY_PRESETS.cpt.nextWorkVi,
+        nextWorkEn: SURVEY_PRESETS.cpt.nextWorkEn,
+        mapCaptionVi: SURVEY_PRESETS.cpt.mapCaptionVi,
+        mapCaptionEn: SURVEY_PRESETS.cpt.mapCaptionEn,
+        updatedBy: 'TRẦN MINH ĐỨC'
+      });
+
+      return {
+        activeProjectId: p1.id,
+        activeUser: 'VŨ SỸ LƯƠNG',
+        projects: [p1, p2]
+      };
+    }
+
+    let multiStore = loadMultiStore();
+
+    function syncCurrentStateIntoStore() {
+      const idx = multiStore.projects.findIndex(p => p.id === multiStore.activeProjectId);
+      const record = {
+        ...structuredClone(reportState),
+        id: multiStore.activeProjectId || 'proj-default',
+        updatedBy: multiStore.activeUser || reportState.engineer || '',
+        updatedAt: new Date().toLocaleString('vi-VN')
+      };
+      if (idx >= 0) {
+        multiStore.projects[idx] = record;
+      } else {
+        multiStore.projects.unshift(record);
+        multiStore.activeProjectId = record.id;
+      }
+      try {
+        localStorage.setItem(MULTI_STORAGE_KEY, JSON.stringify(multiStore));
+      } catch (e) {
+        console.warn('Không thể lưu đa dự án vào LocalStorage:', e);
+      }
+      renderProjectSwitcherUI();
+    }
+
+    function renderProjectSwitcherUI() {
+      const sel = document.getElementById('project-switcher');
+      if (!sel) return;
+
+      sel.innerHTML = multiStore.projects.map(p => {
+        const label = p.projectVi || p.projectEn || p.id;
+        return `<option value="${escapeHtml(p.id)}" ${p.id === multiStore.activeProjectId ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+      }).join('');
+    }
+
+    function switchProject(projectId) {
+      syncCurrentStateIntoStore();
+      const found = multiStore.projects.find(p => p.id === projectId);
+      if (!found) return;
+      multiStore.activeProjectId = found.id;
+      reportState = { ...structuredClone(INITIAL_STATE), ...structuredClone(found) };
+      undoStack = [];
+      saveState();
+      syncCurrentStateIntoStore();
+      initApp();
+      showToast(`Đã chuyển sang dự án: ${found.projectVi || found.id}`);
+    }
+
+    function updateActiveUser(name) {
+      multiStore.activeUser = name;
+      if (name && name.trim()) {
+        reportState.engineer = name.trim();
+        reportState.sig1Name = name.trim();
+        const inpEng = document.getElementById('inp-engineer');
+        const inpSig = document.getElementById('inp-sig1-name');
+        if (inpEng) inpEng.value = reportState.engineer;
+        if (inpSig) inpSig.value = reportState.sig1Name;
+        saveState();
+        renderPreview();
+      }
+      syncCurrentStateIntoStore();
+    }
+
+    function openCreateProjectModal() {
+      const modal = document.getElementById('create-project-modal');
+      document.getElementById('new-proj-vi').value = '';
+      document.getElementById('new-proj-en').value = '';
+      document.getElementById('new-proj-loc').value = '';
+      document.getElementById('new-proj-type').value = reportState.surveyType || 'borehole';
+      document.getElementById('new-proj-no').value = `BCN-0${multiStore.projects.length + 1}`;
+      document.getElementById('new-proj-eng').value = multiStore.activeUser || reportState.engineer || '';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('new-proj-vi').focus(), 50);
+    }
+
+    function closeCreateProjectModal() {
+      const modal = document.getElementById('create-project-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function createNewProjectFromModal() {
+      const viName = (document.getElementById('new-proj-vi').value || '').trim();
+      const enName = (document.getElementById('new-proj-en').value || '').trim();
+      const locVal = (document.getElementById('new-proj-loc').value || '').trim();
+      const stype = document.getElementById('new-proj-type').value || 'borehole';
+      const repNo = (document.getElementById('new-proj-no').value || 'BCN-01').trim();
+      const engName = (document.getElementById('new-proj-eng').value || multiStore.activeUser || reportState.engineer || '').trim();
+
+      if (!viName && !enName) {
+        showToast('Vui lòng nhập tên dự án mới');
+        return;
+      }
+
+      syncCurrentStateIntoStore();
+      const preset = SURVEY_PRESETS[stype] || SURVEY_PRESETS.borehole;
+      const newId = 'proj-' + Date.now();
+      const newProj = createDefaultProject(newId, {
+        surveyType: stype,
+        titleVi: preset.titleVi,
+        titleEn: preset.titleEn,
+        projectVi: viName ? viName.toUpperCase() : enName.toUpperCase(),
+        projectEn: enName ? enName.toUpperCase() : viName.toUpperCase(),
+        locationVi: locVal || reportState.locationVi,
+        locationEn: locVal || reportState.locationEn,
+        reportNo: repNo,
+        reportDate: reportState.reportDate,
+        engineer: engName,
+        sig1Name: engName,
+        weather: preset.weather,
+        nextWorkVi: preset.nextWorkVi,
+        nextWorkEn: preset.nextWorkEn,
+        mapCaptionVi: preset.mapCaptionVi,
+        mapCaptionEn: preset.mapCaptionEn,
+        updatedBy: engName
+      });
+
+      multiStore.projects.push(newProj);
+      multiStore.activeProjectId = newId;
+      if (engName) multiStore.activeUser = engName;
+      reportState = { ...structuredClone(INITIAL_STATE), ...structuredClone(newProj) };
+      undoStack = [];
+      saveState();
+      syncCurrentStateIntoStore();
+      closeCreateProjectModal();
+      initApp();
+      showToast(`Đã tạo và mở dự án: ${newProj.projectVi}`);
+    }
+
+    function duplicateCurrentProject() {
+      syncCurrentStateIntoStore();
+      const current = multiStore.projects.find(p => p.id === multiStore.activeProjectId) || reportState;
+      const copyId = 'proj-' + Date.now();
+      const copyProj = {
+        ...structuredClone(current),
+        id: copyId,
+        projectVi: `${current.projectVi || 'DỰ ÁN'} (BẢN SAO)`,
+        updatedAt: new Date().toLocaleString('vi-VN')
+      };
+      multiStore.projects.push(copyProj);
+      multiStore.activeProjectId = copyId;
+      reportState = { ...structuredClone(INITIAL_STATE), ...structuredClone(copyProj) };
+      saveState();
+      syncCurrentStateIntoStore();
+      initApp();
+      showToast('Đã nhân bản dự án hiện tại');
+    }
+
+    function deleteCurrentProject() {
+      if (multiStore.projects.length <= 1) {
+        showToast('Cần giữ lại ít nhất 1 dự án trong hệ thống');
+        return;
+      }
+      const idx = multiStore.projects.findIndex(p => p.id === multiStore.activeProjectId);
+      if (idx < 0) return;
+      const removed = multiStore.projects[idx];
+      multiStore.projects.splice(idx, 1);
+      const nextProj = multiStore.projects[Math.max(0, idx - 1)];
+      multiStore.activeProjectId = nextProj.id;
+      reportState = { ...structuredClone(INITIAL_STATE), ...structuredClone(nextProj) };
+      saveState();
+      syncCurrentStateIntoStore();
+      initApp();
+      showToast(`Đã xóa dự án "${removed.projectVi || removed.id}"`);
+    }
+
+    function exportAllProjectsJSON() {
+      syncCurrentStateIntoStore();
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        activeProjectId: multiStore.activeProjectId,
+        projects: multiStore.projects
+      };
+      const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(payload, null, 2));
+      const a = document.createElement('a');
+      a.setAttribute('href', dataStr);
+      a.setAttribute('download', `TatCaDuAn_BaoCaoNgay_${new Date().toISOString().slice(0, 10)}.json`);
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast(`Đã xuất ${multiStore.projects.length} dự án ra file JSON`);
+    }
+
+    function importProjectsBundle(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const incomingList = Array.isArray(parsed?.projects)
+            ? parsed.projects
+            : (parsed && (parsed.projectVi || parsed.boreholes) ? [parsed] : []);
+
+          if (incomingList.length === 0) {
+            showToast('File không chứa dữ liệu dự án hợp lệ');
+            return;
+          }
+
+          let addedCount = 0;
+          let updatedCount = 0;
+          incomingList.forEach((item, idx) => {
+            const targetId = item.id || `proj-imp-${Date.now()}-${idx}`;
+            const existingIdx = multiStore.projects.findIndex(p => p.id === targetId);
+            const normalized = {
+              ...structuredClone(INITIAL_STATE),
+              ...structuredClone(item),
+              id: targetId
+            };
+            if (existingIdx >= 0) {
+              multiStore.projects[existingIdx] = normalized;
+              updatedCount++;
+            } else {
+              multiStore.projects.push(normalized);
+              addedCount++;
+            }
+          });
+
+          const firstImported = multiStore.projects.find(p => p.id === (incomingList[0].id || multiStore.activeProjectId));
+          if (firstImported) {
+            multiStore.activeProjectId = firstImported.id;
+            reportState = { ...structuredClone(INITIAL_STATE), ...structuredClone(firstImported) };
+          }
+          saveState();
+          syncCurrentStateIntoStore();
+          initApp();
+          showToast(`Đã nhập dữ liệu: +${addedCount} dự án mới, cập nhật ${updatedCount} dự án`);
+        } catch (err) {
+          showToast('Lỗi đọc file JSON dự án');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function openBatchPrintModal() {
+      syncCurrentStateIntoStore();
+      document.getElementById('batch-common-date').value = reportState.reportDate || '';
+      const listEl = document.getElementById('batch-project-list');
+      listEl.innerHTML = multiStore.projects.map((p, idx) => {
+        const preset = SURVEY_PRESETS[p.surveyType] || SURVEY_PRESETS.borehole;
+        const totalDone = (p.boreholes || []).reduce((acc, r) => acc + (parseFloat(r.done) || 0), 0);
+        const totalContract = (p.boreholes || []).reduce((acc, r) => acc + (parseFloat(r.contract) || 0), 0);
+        return `
+          <label class="flex items-start justify-between gap-3 p-3 rounded-xl border border-slate-200 hover:border-blue-400 bg-white cursor-pointer">
+            <div class="flex items-start gap-2.5">
+              <input type="checkbox" class="batch-proj-chk mt-1 w-4 h-4 accent-blue-600" data-pid="${escapeHtml(p.id)}" checked onchange="updateBatchSummaryCount()" />
+              <div>
+                <div class="font-bold text-slate-900 text-xs">${escapeHtml(p.projectVi || p.projectEn || `Dự án ${idx + 1}`)}</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">
+                  <span class="font-semibold text-indigo-700">${escapeHtml(preset.tabLabel)}</span> •
+                  Số BB: <strong>${escapeHtml(p.reportNo || '-')}</strong> •
+                  Kỹ sư: <strong>${escapeHtml(p.engineer || p.updatedBy || '-')}</strong>
+                </div>
+                <div class="text-[10.5px] text-slate-500 mt-0.5 tabular-nums">
+                  ${(p.boreholes || []).length} điểm • KL hoàn thành: <strong>${totalDone.toFixed(1)}</strong> / ${totalContract.toFixed(1)}
+                </div>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-[10px] text-slate-400">Ngày báo cáo</div>
+              <div class="font-bold text-blue-900 tabular-nums">${escapeHtml(p.reportDate || '-')}</div>
+            </div>
+          </label>
+        `;
+      }).join('');
+
+      updateBatchSummaryCount();
+      const modal = document.getElementById('batch-print-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeBatchPrintModal() {
+      const modal = document.getElementById('batch-print-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function toggleSelectAllBatchProjects(checked) {
+      document.querySelectorAll('.batch-proj-chk').forEach(chk => {
+        chk.checked = checked;
+      });
+      updateBatchSummaryCount();
+    }
+
+    function updateBatchSummaryCount() {
+      const selected = document.querySelectorAll('.batch-proj-chk:checked').length;
+      const el = document.getElementById('batch-selected-summary');
+      if (el) el.textContent = `Đã chọn ${selected} / ${multiStore.projects.length} dự án để in báo cáo ngày`;
+    }
+
+    function applyCommonDateToSelectedProjects() {
+      const commonDate = (document.getElementById('batch-common-date').value || '').trim();
+      if (!commonDate) {
+        showToast('Vui lòng nhập ngày báo cáo (VD: 02/12/2026)');
+        return;
+      }
+      const checkedIds = new Set(
+        Array.from(document.querySelectorAll('.batch-proj-chk:checked')).map(el => el.getAttribute('data-pid'))
+      );
+      if (checkedIds.size === 0) {
+        showToast('Hãy chọn ít nhất 1 dự án');
+        return;
+      }
+
+      multiStore.projects.forEach(p => {
+        if (checkedIds.has(p.id)) {
+          p.reportDate = commonDate;
+          if (p.id === multiStore.activeProjectId) {
+            reportState.reportDate = commonDate;
+            document.getElementById('inp-report-date').value = commonDate;
+          }
+        }
+      });
+
+      try {
+        localStorage.setItem(MULTI_STORAGE_KEY, JSON.stringify(multiStore));
+      } catch (e) {}
+      saveState();
+      renderPreview();
+      openBatchPrintModal();
+      showToast(`Đã cập nhật ngày ${commonDate} cho ${checkedIds.size} dự án`);
+    }
+
+    function runBatchPrintSelected() {
+      const checkedIds = Array.from(document.querySelectorAll('.batch-proj-chk:checked')).map(el => el.getAttribute('data-pid'));
+      if (checkedIds.length === 0) {
+        showToast('Vui lòng chọn ít nhất 1 dự án để in');
+        return;
+      }
+
+      const selectedProjects = multiStore.projects.filter(p => checkedIds.includes(p.id));
+      const batchContainer = document.getElementById('batch-print-container');
+      const previewWrapper = document.getElementById('preview-wrapper');
+
+      // Tạm đồng bộ preview với từng dự án để lấy đúng layout A4 đã render
+      const savedCurrent = structuredClone(reportState);
+      const chunks = [];
+
+      selectedProjects.forEach((proj, pIdx) => {
+        reportState = { ...structuredClone(INITIAL_STATE), ...structuredClone(proj) };
+        renderPreview();
+        const p1Html = document.getElementById('page-1').outerHTML;
+        const p2Html = document.getElementById('page-2').outerHTML;
+        chunks.push(`
+          <div class="batch-project-block" data-proj-index="${pIdx}">
+            ${p1Html}
+            ${p2Html}
+          </div>
+        `);
+      });
+
+      reportState = savedCurrent;
+      renderPreview();
+
+      batchContainer.innerHTML = chunks.join('');
+      batchContainer.classList.remove('hidden');
+      closeBatchPrintModal();
+
+      // Mỗi dự án có đủ trang 1 và trang 2; tất cả được ghép thành một PDF.
+      const batchSheets = Array.from(batchContainer.querySelectorAll('.a4-sheet'));
+      const batchName = `Bao_cao_hang_loat_${new Date().toISOString().slice(0, 10)}.pdf`;
+
+      exportSheetsToPdf(batchSheets, batchName).finally(() => {
+        batchContainer.classList.add('hidden');
+        batchContainer.innerHTML = '';
+        if (previewWrapper) previewWrapper.classList.remove('hidden');
+      });
+    }
+
+    const _origSaveState = saveState;
+    saveState = function(showNotify = false) {
+      _origSaveState(showNotify);
+      if (typeof multiStore !== 'undefined') {
+        syncCurrentStateIntoStore();
+      }
+    };
+
+    const _origInitApp = initApp;
+    initApp = function() {
+      _origInitApp();
+      renderProjectSwitcherUI();
+    };
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
